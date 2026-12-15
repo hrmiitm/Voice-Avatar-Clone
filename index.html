@@ -279,7 +279,7 @@
   const $ = (id) => document.getElementById(id);
   const video = $("video"), orig = $("orig");
   const available = {};            // "script/person" -> true | false
-  let state = { script: "motivation", person: "anand" };
+  let state = { script: "environment", person: "anand" };
 
   const srcFor = (s, p) => `${s.folder}/${p.file}-${s.id}.mp4`;
   const key = (s, p) => `${s.id}/${p.id}`;
