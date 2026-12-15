@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+# if the MuseTalk service is set up inside the repo, keep its downloads and environment out of git
+src/musetalk/service/.venv/
+src/musetalk/service/models/
+src/musetalk/service/run/
+src/musetalk/service/data/
+src/musetalk/service/engine/MuseTalk/
+src/musetalk/service/engine/*.tar.gz*
+src/latentsync/local/runs/

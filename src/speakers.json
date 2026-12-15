@@ -1,0 +1,99 @@
+{
+  "_about": "One entry per speaker. Paths are relative to the project root. 'face' is the video or photo MuseTalk and LatentSync animate. 'voice' is the reference recording OmniVoice clones, trimmed to voice_start..voice_end seconds; 'transcript' is exactly what is said in that trimmed part. 'seeds' are the English seeds used for our published narration (Hindi uses seed + 1).",
+  "seconds": 30,
+  "english_seconds": 13.65,
+  "hindi_seconds": 15.95,
+  "speakers": [
+    {
+      "id": "anand",
+      "name": "Anand",
+      "face": "clip/anand/anand.mp4",
+      "voice": "clip/anand/anand.mp4",
+      "voice_start": 0,
+      "voice_end": 7.0,
+      "transcript": "Shake here, we have a new JVP. So yeah, shall we get started?",
+      "seeds": {
+        "environment": 2359,
+        "motivation": 6771
+      }
+    },
+    {
+      "id": "ankor",
+      "name": "Ankur 1",
+      "face": "clip/ankor/ankor.mp4",
+      "voice": "clip/ankor/ankor.wav",
+      "voice_start": 0.98,
+      "voice_end": 9.98,
+      "transcript": "People loved hearing about successes, or what might not have worked, and take that away in just spending a couple of hours with us.",
+      "seeds": {
+        "environment": 2363,
+        "motivation": 6799
+      }
+    },
+    {
+      "id": "ankor2",
+      "name": "Ankur 2",
+      "face": "clip/ankor1/ankor2.mp4",
+      "voice": "clip/ankor1/ankor2.wav",
+      "voice_start": 0,
+      "voice_end": 6.12,
+      "transcript": "Work with us to build the pipes to bring it into one place. We built a user experience for the finance team.",
+      "seeds": {
+        "environment": 2365,
+        "motivation": 6801
+      }
+    },
+    {
+      "id": "jk",
+      "name": "JK",
+      "face": "clip/jk/jk.mp4",
+      "voice": "clip/jk/jk.mp4",
+      "voice_start": 0,
+      "voice_end": 9.94,
+      "transcript": "Flow and what is required. I think we discussed it last week also. I mean what is needed to be done. So I understand, and I had gone through the chat transcripts in the group, so.",
+      "seeds": {
+        "environment": 2361,
+        "motivation": 6775
+      }
+    },
+    {
+      "id": "carlton",
+      "name": "Carlton",
+      "face": "clip/carlton/carlton.png",
+      "voice": "clip/carlton/carlton.wav",
+      "voice_start": 1.23,
+      "voice_end": 14.94,
+      "transcript": "This comes from what's called the transport layer. This is what's, there are different ways to transport something. So there is TCP, there's UDP, and those are just like using different courier services.",
+      "seeds": {
+        "environment": 2359,
+        "motivation": 6773
+      }
+    },
+    {
+      "id": "trump",
+      "name": "Trump",
+      "face": "clip/trump/trump.mp4",
+      "voice": "clip/trump/trump.wav",
+      "voice_start": 3.71,
+      "voice_end": 9.62,
+      "transcript": "If the people, because they want to take your guns away. She wants to confiscate your guns. She wants to take them away.",
+      "seeds": {
+        "environment": 2367,
+        "motivation": 6779
+      }
+    },
+    {
+      "id": "rajkumar",
+      "name": "Rajkumar",
+      "face": "clip/rajkumar/rajkumar.mp4",
+      "voice": "clip/rajkumar/rajkumar.wav",
+      "voice_start": 0,
+      "voice_end": 9.75,
+      "transcript": "हम तुम्हें मारेंगे, और ज़रूर मारेंगे। लेकिन वो बंदूक भी हमारी होगी, गोली भी हमारी होगी।",
+      "seeds": {
+        "environment": 2369,
+        "motivation": 6777
+      }
+    }
+  ]
+}

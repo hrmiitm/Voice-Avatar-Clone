@@ -1,0 +1,136 @@
+diff --git a/latentsync/pipelines/lipsync_pipeline.py b/latentsync/pipelines/lipsync_pipeline.py
+index 693155e..fe39665 100644
+--- a/latentsync/pipelines/lipsync_pipeline.py
++++ b/latentsync/pipelines/lipsync_pipeline.py
+@@ -263,20 +263,24 @@ class LipsyncPipeline(DiffusionPipeline):
+         faces = torch.stack(faces)
+         return faces, boxes, affine_matrices
+ 
+-    def restore_video(self, faces: torch.Tensor, video_frames: np.ndarray, boxes: list, affine_matrices: list):
++    def restore_video(self, faces: torch.Tensor, video_frames: np.ndarray, boxes: list, affine_matrices: list, inplace=False):
+         video_frames = video_frames[: len(faces)]
+-        out_frames = []
++        out_frames = video_frames if inplace else []
+         print(f"Restoring {len(faces)} faces...")
+         for index, face in enumerate(tqdm.tqdm(faces)):
+             x1, y1, x2, y2 = boxes[index]
+             height = int(y2 - y1)
+             width = int(x2 - x1)
+             face = torchvision.transforms.functional.resize(
+-                face, size=(height, width), interpolation=transforms.InterpolationMode.BICUBIC, antialias=True
++                face.to(self.image_processor.restorer.device), size=(height, width),
++                interpolation=transforms.InterpolationMode.BICUBIC, antialias=True
+             )
+             out_frame = self.image_processor.restorer.restore_img(video_frames[index], face, affine_matrices[index])
+-            out_frames.append(out_frame)
+-        return np.stack(out_frames, axis=0)
++            if inplace:
++                out_frames[index] = out_frame
++            else:
++                out_frames.append(out_frame)
++        return out_frames if inplace else np.stack(out_frames, axis=0)
+ 
+     def loop_video(self, whisper_chunks: list, video_frames: np.ndarray):
+         # If the audio is longer than the video, we need to loop the video
+@@ -329,6 +333,9 @@ class LipsyncPipeline(DiffusionPipeline):
+         generator: Optional[Union[torch.Generator, List[torch.Generator]]] = None,
+         callback: Optional[Callable[[int, int, torch.FloatTensor], None]] = None,
+         callback_steps: Optional[int] = 1,
++        low_memory: bool = False,
++        prepared_video: bool = False,
++        exact_audio_length: bool = False,
+         **kwargs,
+     ):
+         is_train = self.unet.training
+@@ -339,7 +346,9 @@ class LipsyncPipeline(DiffusionPipeline):
+         # 0. Define call parameters
+         device = self._execution_device
+         mask_image = load_fixed_mask(height, mask_image_path)
+-        self.image_processor = ImageProcessor(height, device="cuda", mask_image=mask_image)
++        self.image_processor = ImageProcessor(
++            height, device="cuda", mask_image=mask_image, detection_device="cpu" if low_memory else None,
++        )
+         self.set_progress_bar_config(desc=f"Sample frames: {num_frames}")
+ 
+         # 1. Default height and width to unet
+@@ -365,7 +374,12 @@ class LipsyncPipeline(DiffusionPipeline):
+         whisper_chunks = self.audio_encoder.feature2chunks(feature_array=whisper_feature, fps=video_fps)
+ 
+         audio_samples = read_audio(audio_path)
+-        video_frames = read_video(video_path, use_decord=False)
++        if exact_audio_length:
++            num_audio_frames = round(len(audio_samples) * video_fps / audio_sample_rate)
++            if not whisper_chunks or num_audio_frames == 0:
++                raise ValueError("The audio contains no usable frames")
++            whisper_chunks = (whisper_chunks + [whisper_chunks[-1]] * max(0, num_audio_frames - len(whisper_chunks)))[:num_audio_frames]
++        video_frames = read_video(video_path, change_fps=not prepared_video, use_decord=False)
+ 
+         video_frames, faces, boxes, affine_matrices = self.loop_video(whisper_chunks, video_frames)
+ 
+@@ -455,9 +469,11 @@ class LipsyncPipeline(DiffusionPipeline):
+             decoded_latents = self.paste_surrounding_pixels_back(
+                 decoded_latents, ref_pixel_values, 1 - masks, device, weight_dtype
+             )
+-            synced_video_frames.append(decoded_latents)
++            synced_video_frames.append(decoded_latents.cpu() if low_memory else decoded_latents)
+ 
+-        synced_video_frames = self.restore_video(torch.cat(synced_video_frames), video_frames, boxes, affine_matrices)
++        synced_video_frames = self.restore_video(
++            torch.cat(synced_video_frames), video_frames, boxes, affine_matrices, inplace=low_memory,
++        )
+ 
+         audio_samples_remain_length = int(synced_video_frames.shape[0] / video_fps * audio_sample_rate)
+         audio_samples = audio_samples[:audio_samples_remain_length].cpu().numpy()
+@@ -473,5 +489,8 @@ class LipsyncPipeline(DiffusionPipeline):
+ 
+         sf.write(os.path.join(temp_dir, "audio.wav"), audio_samples, audio_sample_rate)
+ 
+-        command = f"ffmpeg -y -loglevel error -nostdin -i {os.path.join(temp_dir, 'video.mp4')} -i {os.path.join(temp_dir, 'audio.wav')} -c:v libx264 -crf 18 -c:a aac -q:v 0 -q:a 0 {video_out_path}"
+-        subprocess.run(command, shell=True)
++        subprocess.run([
++            "ffmpeg", "-y", "-loglevel", "error", "-nostdin", "-i", os.path.join(temp_dir, "video.mp4"),
++            "-i", os.path.join(temp_dir, "audio.wav"), "-c:v", "copy", "-c:a", "aac",
++            "-b:a", "128k", "-movflags", "+faststart", video_out_path,
++        ], check=True)
+diff --git a/latentsync/utils/face_detector.py b/latentsync/utils/face_detector.py
+index faa55c9..db03199 100644
+--- a/latentsync/utils/face_detector.py
++++ b/latentsync/utils/face_detector.py
+@@ -10,9 +10,9 @@ class FaceDetector:
+         self.app = FaceAnalysis(
+             allowed_modules=["detection", "landmark_2d_106"],
+             root="checkpoints/auxiliary",
+-            providers=["CUDAExecutionProvider"],
++            providers=["CPUExecutionProvider"] if device == "cpu" else ["CUDAExecutionProvider"],
+         )
+-        self.app.prepare(ctx_id=cuda_to_int(device), det_size=(INSIGHTFACE_DETECT_SIZE, INSIGHTFACE_DETECT_SIZE))
++        self.app.prepare(ctx_id=-1 if device == "cpu" else cuda_to_int(device), det_size=(INSIGHTFACE_DETECT_SIZE, INSIGHTFACE_DETECT_SIZE))
+ 
+     def __call__(self, frame, threshold=0.5):
+         f_h, f_w, _ = frame.shape
+diff --git a/latentsync/utils/image_processor.py b/latentsync/utils/image_processor.py
+index 5ac9f4e..a730064 100644
+--- a/latentsync/utils/image_processor.py
++++ b/latentsync/utils/image_processor.py
+@@ -32,7 +32,7 @@ def load_fixed_mask(resolution: int, mask_image_path="latentsync/utils/mask.png"
+ 
+ 
+ class ImageProcessor:
+-    def __init__(self, resolution: int = 512, device: str = "cpu", mask_image=None):
++    def __init__(self, resolution: int = 512, device: str = "cpu", mask_image=None, detection_device=None):
+         self.resolution = resolution
+         self.resize = transforms.Resize(
+             (resolution, resolution), interpolation=transforms.InterpolationMode.BICUBIC, antialias=True
+@@ -46,10 +46,10 @@ class ImageProcessor:
+         else:
+             self.mask_image = mask_image
+ 
+-        if device == "cpu":
++        if device == "cpu" and detection_device is None:
+             self.face_detector = None
+         else:
+-            self.face_detector = FaceDetector(device=device)
++            self.face_detector = FaceDetector(device=detection_device or device)
+ 
+     def affine_transform(self, image: torch.Tensor) -> np.ndarray:
+         if self.face_detector is None:
