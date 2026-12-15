@@ -117,7 +117,12 @@
 
   /* Main */
   main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-  .title-row { display: flex; align-items: baseline; gap: 10px; min-height: 30px; }
+  .title-row { display: flex; align-items: baseline; gap: 10px; min-height: 36px; flex-wrap: wrap; }
+  .versions { margin-left: auto; align-self: center; display: flex; align-items: center; gap: 10px; }
+  .versions .label { margin: 0; }
+  .versions .segmented { grid-template-columns: auto auto; }
+  .versions .segmented button { font-size: 13px; padding: 5px 12px; }
+  .versions .segmented button:disabled { opacity: .4; cursor: not-allowed; }
   .title-row h2 { font-size: 20px; font-weight: 600; margin: 0; }
   .title-row span { color: var(--muted); font-size: 14px; }
 
@@ -237,7 +242,8 @@
       <ul>
         <li><a href="https://github.com/debpalash/VoiceStudio" target="_blank" rel="noopener"><strong>VoiceStudio</strong><span>Voice cloning app</span></a></li>
         <li><a href="https://github.com/k2-fsa/OmniVoice" target="_blank" rel="noopener"><strong>OmniVoice</strong><span>Text-to-speech model inside VoiceStudio</span></a></li>
-        <li><a href="https://github.com/TMElyralab/MuseTalk" target="_blank" rel="noopener"><strong>MuseTalk</strong><span>Lip-sync model</span></a></li>
+        <li><a href="https://github.com/TMElyralab/MuseTalk" target="_blank" rel="noopener"><strong>MuseTalk 1.5</strong><span>Lip-sync model</span></a></li>
+        <li><a href="https://github.com/bytedance/LatentSync" target="_blank" rel="noopener"><strong>LatentSync 1.5</strong><span>Lip-sync model</span></a></li>
       </ul>
     </nav>
   </aside>
@@ -247,6 +253,10 @@
       <div class="skel skel-title boot-only"></div>
       <h2 id="title" class="ready-only"></h2>
       <span id="subtitle" class="ready-only"></span>
+      <div class="versions ready-only">
+        <span class="label">Lip-sync model</span>
+        <div class="segmented" id="versions"></div>
+      </div>
     </div>
 
     <div class="stage loading" id="stage">
@@ -281,15 +291,21 @@
   // Add a speaker here. "original" is the reference clip in clip/.
   const PEOPLE = [
     { id: "anand",    name: "Anand",    file: "anand",    original: "clip/anand/anand.mp4" },
+    { id: "ankor",    name: "Ankur 1",  file: "ankor",    original: "clip/ankor/ankor.wav" },
+    { id: "ankor2",   name: "Ankur 2",  file: "ankor2",   original: "clip/ankor1/ankor2.wav" },
     { id: "jk",       name: "JK",       file: "jk",       original: "clip/jk/jk.mp4" },
     { id: "carlton",  name: "Carlton",  file: "carlton",  original: "clip/carlton/carlton.wav" },
-    { id: "ankor",    name: "Ankur",    file: "ankor",    original: "clip/ankor/ankor.wav" },
-    { id: "ankor2",   name: "Ankur 2",  file: "ankor2",   original: "clip/ankor1/ankor2.wav" },
     { id: "trump",    name: "Trump",    file: "trump",    original: "clip/trump/trump.wav" },
     { id: "rajkumar", name: "Rajkumar", file: "rajkumar", original: "clip/rajkumar/rajkumar.wav" },
   ];
 
-  // Videos are looked up as <folder>/<file>-<id>.mp4.
+  // Lip-sync models. Each one's videos live in <script folder><suffix>/, e.g. environment-videos-2/.
+  const VERSIONS = [
+    { id: "musetalk",   name: "MuseTalk 1.5",   suffix: "" },
+    { id: "latentsync", name: "LatentSync 1.5", suffix: "-2" },
+  ];
+
+  // Videos are looked up as <folder><suffix>/<file>-<id>.mp4.
   // hindiAt: seconds where Hindi starts. null = halfway through the video.
   const SCRIPTS = [
     { id: "environment", name: "Environment", folder: "environment-videos", hindiAt: 14.0 },
@@ -298,11 +314,13 @@
 
   const $ = (id) => document.getElementById(id);
   const video = $("video"), orig = $("orig");
-  const available = {};            // "script/person" -> true | false
-  let state = { script: "environment", person: "anand" };
+  const available = {};            // "script/person/version" -> true | false
+  let state = { script: "environment", person: "anand", version: "musetalk" };
 
-  const srcFor = (s, p) => `${s.folder}/${p.file}-${s.id}.mp4`;
-  const key = (s, p) => `${s.id}/${p.id}`;
+  const srcFor = (s, p, v) => `${s.folder}${v.suffix}/${p.file}-${s.id}.mp4`;
+  const key = (s, p, v) => `${s.id}/${p.id}/${v.id}`;
+  const hasAny = (s, p) => VERSIONS.some((v) => available[key(s, p, v)] !== false);
+  const cur = () => [SCRIPTS.find((x) => x.id === state.script), PEOPLE.find((x) => x.id === state.person), VERSIONS.find((x) => x.id === state.version)];
   // Top loading bar: counts finished steps, plus how much of the current video has buffered.
   const bar = {
     el: null, total: 0, done: 0, partial: 0,
@@ -338,21 +356,21 @@
   const fmt = (t) => isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}` : "0:00";
 
   // Check which videos exist (works when opened straight from disk too).
-  function probe(s, p) {
+  function probe(s, p, ver) {
     return new Promise((resolve) => {
       const v = document.createElement("video");
       v.preload = "metadata";
       v.muted = true;
-      v.onloadedmetadata = () => { available[key(s, p)] = true; v.removeAttribute("src"); v.load(); resolve(); };
-      v.onerror = () => { available[key(s, p)] = false; resolve(); };
-      v.src = srcFor(s, p);
+      v.onloadedmetadata = () => { available[key(s, p, ver)] = true; v.removeAttribute("src"); v.load(); resolve(); };
+      v.onerror = () => { available[key(s, p, ver)] = false; resolve(); };
+      v.src = srcFor(s, p, ver);
     });
   }
 
   function renderScripts() {
     $("scripts").innerHTML = "";
     for (const s of SCRIPTS) {
-      const any = PEOPLE.some((p) => available[key(s, p)] !== false);
+      const any = PEOPLE.some((p) => hasAny(s, p));
       const b = document.createElement("button");
       b.textContent = s.name;
       if (!any) b.insertAdjacentHTML("beforeend", '<span class="soon">soon</span>');
@@ -368,7 +386,7 @@
     for (const p of PEOPLE) {
       const li = document.createElement("li");
       const b = document.createElement("button");
-      const missing = available[key(s, p)] === false;
+      const missing = !hasAny(s, p);
       b.innerHTML = `<span class="initial">${p.name[0]}</span><span>${p.name}</span>` +
                     (missing ? '<span class="note">not yet</span>' : "");
       b.disabled = missing;
@@ -379,17 +397,29 @@
     }
   }
 
+  function renderVersions() {
+    const [s, p] = cur();
+    $("versions").innerHTML = "";
+    for (const v of VERSIONS) {
+      const b = document.createElement("button");
+      b.textContent = v.name;
+      b.disabled = available[key(s, p, v)] === false;
+      b.setAttribute("aria-pressed", v.id === state.version);
+      b.onclick = () => select({ version: v.id });
+      $("versions").append(b);
+    }
+  }
+
   function renderPlayer() {
-    const s = SCRIPTS.find((x) => x.id === state.script);
-    const p = PEOPLE.find((x) => x.id === state.person);
+    const [s, p, ver] = cur();
     $("title").textContent = p.name;
     $("subtitle").textContent = s.name;
 
-    const ok = available[key(s, p)] !== false;
+    const ok = available[key(s, p, ver)] !== false;
     const stage = $("stage");
     stage.querySelector(".empty")?.remove();
     video.hidden = !ok;
-    const src = srcFor(s, p);
+    const src = srcFor(s, p, ver);
     if (ok && video.getAttribute("src") !== src) {
       video.pause();
       stage.classList.add("loading");
@@ -429,30 +459,41 @@
 
   function select(change) {
     state = { ...state, ...change };
-    const s = SCRIPTS.find((x) => x.id === state.script);
+    let [s, p, v] = cur();
     // If the chosen speaker has no video for this script, jump to the first one that does.
-    if (available[key(s, PEOPLE.find((p) => p.id === state.person))] === false) {
-      const first = PEOPLE.find((p) => available[key(s, p)] !== false);
+    if (!hasAny(s, p)) {
+      const first = PEOPLE.find((x) => hasAny(s, x));
       if (first) state.person = first.id;
+      [s, p, v] = cur();
     }
-    history.replaceState(null, "", `#${state.script}/${state.person}`);
+    // Keep the chosen model when it exists for this speaker, otherwise use the first one that does.
+    if (available[key(s, p, v)] === false) {
+      const firstV = VERSIONS.find((x) => available[key(s, p, x)] !== false);
+      if (firstV) state.version = firstV.id;
+    }
+    history.replaceState(null, "", `#${state.script}/${state.person}/${state.version}`);
     renderScripts();
     renderPeople();
+    renderVersions();
     renderPlayer();
+    prefetchRest();
   }
 
   // Show the first frame once it's loaded; then fetch the other files in the background.
   watch(video, "canplay", () => { $("stage").classList.remove("loading"); prefetchRest(); });
   watch(orig, "loadedmetadata", () => $("origCard").classList.remove("loading"));
 
-  // After the first video is ready, fetch the rest at low priority so switching is instant.
-  let prefetched = false;
+  // Once the current video is ready, fetch the chosen model's other videos at low priority,
+  // so switching speaker or script is instant. The other model's files load only when picked.
+  const prefetched = new Set();
   function prefetchRest() {
-    if (prefetched || document.body.classList.contains("booting")) return;
-    prefetched = true;
-    const urls = new Set(PEOPLE.map((p) => p.original));
-    for (const s of SCRIPTS) for (const p of PEOPLE) if (available[key(s, p)]) urls.add(srcFor(s, p));
+    if (document.body.classList.contains("booting") || $("stage").classList.contains("loading")) return;
+    const v = VERSIONS.find((x) => x.id === state.version);
+    const urls = PEOPLE.map((p) => p.original);
+    for (const s of SCRIPTS) for (const p of PEOPLE) if (available[key(s, p, v)]) urls.push(srcFor(s, p, v));
     for (const u of urls) {
+      if (prefetched.has(u)) continue;
+      prefetched.add(u);
       const l = document.createElement("link");
       l.rel = "prefetch";
       l.href = u;
@@ -495,27 +536,27 @@
   // Up/down arrows switch speaker.
   document.addEventListener("keydown", (e) => {
     if (!["ArrowUp", "ArrowDown"].includes(e.key) || e.target.closest("video, audio")) return;
-    const s = SCRIPTS.find((x) => x.id === state.script);
-    const list = PEOPLE.filter((p) => available[key(s, p)] !== false);
+    const [s] = cur();
+    const list = PEOPLE.filter((p) => hasAny(s, p));
     const i = list.findIndex((p) => p.id === state.person);
     const next = list[(i + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length];
     if (next) { e.preventDefault(); select({ person: next.id }); }
   });
 
-  // Start: read #script/person from the URL, then check which videos exist.
-  const [hs, hp] = location.hash.slice(1).split("/");
+  // Start: read #script/person/model from the URL, then check which videos exist.
+  const [hs, hp, hv] = location.hash.slice(1).split("/");
   if (SCRIPTS.some((s) => s.id === hs)) state.script = hs;
   if (PEOPLE.some((p) => p.id === hp)) state.person = hp;
+  if (VERSIONS.some((v) => v.id === hv)) state.version = hv;
   $("peopleSkel").innerHTML = PEOPLE.map((p, i) =>
     `<div class="skel-row"><div class="skel dot"></div><div class="skel line" style="width:${60 + (i * 23) % 50}px"></div></div>`).join("");
 
-  const probes = SCRIPTS.flatMap((s) => PEOPLE.map((p) => [s, p]));
+  const probes = SCRIPTS.flatMap((s) => PEOPLE.flatMap((p) => VERSIONS.map((v) => [s, p, v])));
   bar.start(probes.length);
   select({});
-  Promise.all(probes.map(([s, p]) => probe(s, p).then(() => bar.tick()))).then(() => {
+  Promise.all(probes.map(([s, p, v]) => probe(s, p, v).then(() => bar.tick()))).then(() => {
     document.body.classList.remove("booting");
     select({});
-    if (!$("stage").classList.contains("loading")) prefetchRest();
   });
 </script>
 </body>
