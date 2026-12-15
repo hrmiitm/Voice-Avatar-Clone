@@ -287,38 +287,23 @@
   </main>
 </div>
 
+<script src="results/manifest.js"></script>
 <script>
-  // Add a speaker here. "original" is the reference clip in clip/.
-  const PEOPLE = [
-    { id: "anand",    name: "Anand",    file: "anand",    original: "clip/anand/anand.mp4" },
-    { id: "ankor",    name: "Ankur 1",  file: "ankor",    original: "clip/ankor/ankor.wav" },
-    { id: "ankor2",   name: "Ankur 2",  file: "ankor2",   original: "clip/ankor1/ankor2.wav" },
-    { id: "jk",       name: "JK",       file: "jk",       original: "clip/jk/jk.mp4" },
-    { id: "carlton",  name: "Carlton",  file: "carlton",  original: "clip/carlton/carlton.wav" },
-    { id: "trump",    name: "Trump",    file: "trump",    original: "clip/trump/trump.wav" },
-    { id: "rajkumar", name: "Rajkumar", file: "rajkumar", original: "clip/rajkumar/rajkumar.wav" },
-  ];
-
-  // Lip-sync models. Each one's videos live in <script folder><suffix>/, e.g. environment-videos-2/.
-  const VERSIONS = [
-    { id: "musetalk",   name: "MuseTalk 1.5",   suffix: "" },
-    { id: "latentsync", name: "LatentSync 1.5", suffix: "-2" },
-  ];
-
-  // Videos are looked up as <folder><suffix>/<file>-<id>.mp4.
-  // hindiAt: seconds where Hindi starts. null = halfway through the video.
-  const SCRIPTS = [
-    { id: "environment", name: "Environment", folder: "environment-videos", hindiAt: 14.0 },
-    { id: "motivation",  name: "Motivation",  folder: "motivation-videos",  hindiAt: 14.0 },
-  ];
+  // Everything the page shows comes from results/manifest.js, which src/run.py writes.
+  const DATA = window.VOICE_AVATAR_RESULTS || { models: [], scripts: [], speakers: [], videos: [] };
+  const PEOPLE = DATA.speakers;                 // { id, name, original }
+  const VERSIONS = DATA.models;                 // lip-sync models: { id, name }
+  const SCRIPTS = DATA.scripts.map((s) => ({ ...s, hindiAt: s.hindi_at }));   // hindiAt: where Hindi starts, or null
+  const VIDEOS = new Set(DATA.videos);          // "script/model/speaker"
 
   const $ = (id) => document.getElementById(id);
   const video = $("video"), orig = $("orig");
   const available = {};            // "script/person/version" -> true | false
-  let state = { script: "environment", person: "anand", version: "musetalk" };
+  let state = { script: SCRIPTS[0]?.id, person: PEOPLE[0]?.id, version: VERSIONS[0]?.id };
 
-  const srcFor = (s, p, v) => `${s.folder}${v.suffix}/${p.file}-${s.id}.mp4`;
-  const key = (s, p, v) => `${s.id}/${p.id}/${v.id}`;
+  const srcFor = (s, p, v) => `results/${s.id}/${v.id}/${p.id}.mp4`;
+  const key = (s, p, v) => `${s.id}/${v.id}/${p.id}`;
+  for (const s of SCRIPTS) for (const p of PEOPLE) for (const v of VERSIONS) available[key(s, p, v)] = VIDEOS.has(key(s, p, v));
   const hasAny = (s, p) => VERSIONS.some((v) => available[key(s, p, v)] !== false);
   const cur = () => [SCRIPTS.find((x) => x.id === state.script), PEOPLE.find((x) => x.id === state.person), VERSIONS.find((x) => x.id === state.version)];
   // Top loading bar: counts finished steps, plus how much of the current video has buffered.
@@ -354,18 +339,6 @@
   }
 
   const fmt = (t) => isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}` : "0:00";
-
-  // Check which videos exist (works when opened straight from disk too).
-  function probe(s, p, ver) {
-    return new Promise((resolve) => {
-      const v = document.createElement("video");
-      v.preload = "metadata";
-      v.muted = true;
-      v.onloadedmetadata = () => { available[key(s, p, ver)] = true; v.removeAttribute("src"); v.load(); resolve(); };
-      v.onerror = () => { available[key(s, p, ver)] = false; resolve(); };
-      v.src = srcFor(s, p, ver);
-    });
-  }
 
   function renderScripts() {
     $("scripts").innerHTML = "";
@@ -444,7 +417,7 @@
 
   function splitTime() {
     const s = SCRIPTS.find((x) => x.id === state.script);
-    return s.hindiAt ?? video.duration / 2;
+    return s.hindiAt ?? null;
   }
 
   function updateTimeline() {
@@ -452,7 +425,7 @@
     const has = isFinite(d) && d > 0 && !video.hidden;
     $("fill").style.width = has ? `${(video.currentTime / d) * 100}%` : "0";
     $("split").style.left = has ? `${Math.min(100, (splitTime() / d) * 100)}%` : "0";
-    $("split").style.visibility = has ? "visible" : "hidden";
+    $("split").style.visibility = has && splitTime() != null ? "visible" : "hidden";
     $("cur").textContent = fmt(has ? video.currentTime : 0);
     $("dur").textContent = fmt(has ? d : 0);
   }
@@ -543,7 +516,7 @@
     if (next) { e.preventDefault(); select({ person: next.id }); }
   });
 
-  // Start: read #script/person/model from the URL, then check which videos exist.
+  // Start: read #script/person/model from the URL.
   const [hs, hp, hv] = location.hash.slice(1).split("/");
   if (SCRIPTS.some((s) => s.id === hs)) state.script = hs;
   if (PEOPLE.some((p) => p.id === hp)) state.person = hp;
@@ -551,13 +524,16 @@
   $("peopleSkel").innerHTML = PEOPLE.map((p, i) =>
     `<div class="skel-row"><div class="skel dot"></div><div class="skel line" style="width:${60 + (i * 23) % 50}px"></div></div>`).join("");
 
-  const probes = SCRIPTS.flatMap((s) => PEOPLE.flatMap((p) => VERSIONS.map((v) => [s, p, v])));
-  bar.start(probes.length);
-  select({});
-  Promise.all(probes.map(([s, p, v]) => probe(s, p, v).then(() => bar.tick()))).then(() => {
+  if (!PEOPLE.length || !SCRIPTS.length || !VERSIONS.length) {
+    document.body.classList.remove("booting");
+    $("stage").classList.remove("loading");
+    $("stage").insertAdjacentHTML("beforeend", '<div class="empty">No results yet. Run src/run.py to make some videos.</div>');
+  } else {
+    bar.start(0);
+    select({});
     document.body.classList.remove("booting");
     select({});
-  });
+  }
 </script>
 </body>
 </html>

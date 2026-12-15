@@ -1,60 +1,58 @@
-# Setup kit: reproduce the voice-avatar pipeline
+# src: setup and the run script
 
-This folder holds everything **we added** on top of three official projects, so someone else (or their coding agent) can rebuild the same setup on their own machine. It does not contain the projects or their model weights. Those come from the official sources, sized to your hardware.
+`run.py` turns a script and a speaker clip into finished videos. It drives three tools that you install from their official sources. This folder holds everything **we added** to them, so another machine (or a coding agent on it) can rebuild the same setup, sized to its own hardware.
 
 ```
-script (environment-script.md / motivation-script.md) + clip/<speaker>/ reference audio and face
-        │
-        ▼  voicestudio/   OmniVoice clones each voice and reads English (≈14 s) then Hindi (≈16 s)
-<id>-<theme>.wav  (30 s)
-        │
-        ├─▶ musetalk/     MuseTalk 1.5 lip-syncs it onto the face     ─▶ <theme>-videos/
-        └─▶ latentsync/   LatentSync 1.5 does the same, second model ─▶ <theme>-videos-2/
-                          (motivation videos: face in a raised circle over clip/motivation-image.png)
+scripts-text/<script>.md  +  clip/<speaker>/ (face video or photo, voice recording)
+        │  src/run.py
+        ├─ 1. voice      OmniVoice clones the voice and reads the script           (src/voicestudio)
+        ├─ 2. lip sync   MuseTalk 1.5 and/or LatentSync 1.5 animate the face       (src/musetalk, src/latentsync)
+        ├─ 3. layout     plain, or the face in a circle over a background          (src/layout.py)
+        └─ 4. results/<script>/<model>/<speaker>.mp4 + .wav, and results/manifest.js for index.html
 ```
 
-| Folder | Official project | Our extra files |
-|---|---|---|
-| [`voicestudio/`](voicestudio/README.md) | [VoiceStudio](https://github.com/debpalash/VoiceStudio) → [OmniVoice](https://github.com/k2-fsa/OmniVoice) | `generate_narration.py` |
-| [`musetalk/`](musetalk/README.md) | [MuseTalk](https://github.com/TMElyralab/MuseTalk) at `c7513c2`, unchanged | `service/` (self-installing local service), `musetalk_jobs.py` |
-| [`latentsync/`](latentsync/README.md) | [LatentSync](https://github.com/bytedance/LatentSync) at `a229c39`, **1.5** weights | `patches/` (low-memory patch), `local/` (batch runner, prepare and publish) |
-| `common/` | – | `motivation_layout.py` (circle layout), `publish.py` (copy into the page's folders) |
-| `speakers.json` | – | Per speaker: face clip, reference audio part, its transcript, seeds |
-| `make_videos.sh` | – | Script to OmniVoice to MuseTalk to the published folder, in one command |
+| Path | What it is |
+|---|---|
+| `run.py` | The one command. `python3 src/run.py --help` lists every option. |
+| `speakers.json` | Per speaker: face clip, which part of the voice recording to clone, its exact transcript, narration seeds, and the circle crop. `run.py` adds new speakers here by itself. |
+| `layout.py` | The circle layout used by the motivation script. |
+| [`voicestudio/`](voicestudio/README.md) | Narration with [OmniVoice](https://github.com/k2-fsa/OmniVoice), the model inside [VoiceStudio](https://github.com/debpalash/VoiceStudio): `generate_narration.py`, `transcribe.py` |
+| [`musetalk/`](musetalk/README.md) | [MuseTalk](https://github.com/TMElyralab/MuseTalk) at commit `c7513c2`, code unchanged, run through our self-installing local service in `service/` |
+| [`latentsync/`](latentsync/README.md) | [LatentSync](https://github.com/bytedance/LatentSync) at commit `a229c39` with the **1.5** weights: our low-memory patch and the batch renderer `run_15.py` |
 
-What we ran on: Fedora Linux, RTX 4050 Laptop GPU (6 GB), 16 GB RAM, `uv`, `ffmpeg`. With our seeds, the narration step reproduced our WAVs byte for byte. MuseTalk re-renders matched the published videos visually (48–75 dB PSNR). The tiny differences come from GPU rounding.
+What we ran on: Fedora Linux, RTX 4050 Laptop GPU (6 GB), 16 GB RAM, `uv`, `ffmpeg`. With our seeds the narration reproduces our published WAVs byte for byte. MuseTalk re-renders match the published videos visually (48–75 dB PSNR, invisible differences from GPU rounding). The circle layout is identical frame for frame. One new 6-second video with both models took under 2 minutes end to end.
 
-## Hand this to your agent
-
-Copy this prompt into Claude Code, Codex or a similar agent, opened in this repository:
+## Setup prompt for an agent
 
 ```text
-Read src/README.md and the README in each of src/voicestudio, src/musetalk and src/latentsync.
-Set up all three on this machine:
-1. Check the hardware first (GPU model and memory, CUDA driver, RAM, free disk, OS) and tell me
-   which settings from each README's "Choosing settings" table you will use, and why.
-2. OmniVoice: install it (option A: VoiceStudio app, or option B: the omnivoice package) and run
-   src/voicestudio/generate_narration.py for one speaker as a test.
-3. MuseTalk: copy src/musetalk/service to ~/services/musetalk, run setup.sh, start.sh and test.sh.
-4. LatentSync: clone the official repo at the pinned commit, download the 1.5 weights, apply
-   src/latentsync/patches/*.patch, copy src/latentsync/local into it, and render the 1.92 s smoke job.
-Use uv for Python environments, keep everything local, and stop the MuseTalk service when done.
-If something fails, adapt to this hardware (see the tables) rather than skipping steps, and
-report what you changed.
+Read src/README.md and the README in src/voicestudio, src/musetalk and src/latentsync. Set up all three:
+1. Check the hardware first (GPU and memory, CUDA driver, RAM, free disk, OS). Tell me which settings
+   from each README's "Choosing settings" table you'll use and why.
+2. OmniVoice: install VoiceStudio (option A) or the omnivoice package (option B). Note the Python path.
+3. MuseTalk: copy src/musetalk/service to ~/services/musetalk, then run setup.sh and test.sh.
+4. LatentSync: clone the official repo at the pinned commit into ~/LatentSync, make its environment,
+   download the 1.5 weights and apply src/latentsync/patches/*.patch.
+5. Test: python3 src/run.py --script environment --speaker anand --model both
+   (set OMNIVOICE_PYTHON, MUSETALK_DIR, LATENTSYNC_DIR or LATENTSYNC_PYTHON if you used other paths).
+Use uv for Python environments and keep everything local. If a step fails, adapt it to this
+hardware rather than skipping it, and tell me what you changed.
 ```
 
-Once that's done, go back to the [main README](../README.md) to make videos.
+## Where run.py finds the tools
 
-## Making videos by hand
+| Variable | Default | Used for |
+|---|---|---|
+| `OMNIVOICE_PYTHON` | `~/.config/VoiceStudio/runtime/project/.venv/bin/python` | Narration and transcription |
+| `MUSETALK_DIR` / `MUSETALK_URL` | `~/services/musetalk` / `http://127.0.0.1:8766` | Starts the service if needed, and stops it again afterwards |
+| `LATENTSYNC_DIR` / `LATENTSYNC_PYTHON` | `~/LatentSync` / its `.venv-cuda` or `.venv` | LatentSync renders |
+| `LATENTSYNC_ARGS` | `--frames 16 --steps 12 --cache-interval 3` | LatentSync settings, see its README |
 
-```bash
-~/services/musetalk/start.sh                   # the copy of src/musetalk/service you set up
-src/make_videos.sh environment                 # all speakers -> environment-videos/
-src/make_videos.sh motivation anand carlton    # some speakers -> motivation-videos/
-```
-`make_videos.sh` uses VoiceStudio's Python by default. Set `OMNIVOICE_PYTHON` to use another. For LatentSync videos, follow [`latentsync/README.md`](latentsync/README.md) step 5, which reads the narration WAVs that step 1 published.
+`run.py` itself needs only Python 3 and Pillow (for the circle layout).
 
-## Adding a speaker or a script
+## How run.py behaves
 
-- **Speaker:** put their face clip (video or photo) and a clean 5–15 s voice recording in `clip/<id>/`. Add an entry to `speakers.json` with the exact words of the voice part, a crop entry to the `crops` table in `common/motivation_layout.py` (and in `latentsync/local/`), a size entry to `SPEAKERS` in `latentsync/local/voice_avatar.py`, and a line to `PEOPLE` in `index.html`.
-- **Script:** write `<theme>-script.md` like the existing two: two paragraphs under `## English` and the same two in Hindi under `## हिन्दी`. The video speaks English paragraph 1, then Hindi paragraph 2. Each must fit its slot (about 13.65 s and 15.95 s). Add the theme to `SCRIPTS` in `index.html` and a seed for it to each speaker in `speakers.json`.
+- **Scripts:** a script with `## English` and `## हिन्दी` sections, two paragraphs each, becomes a 30 s video: English paragraph 1 (13.65 s), then Hindi paragraph 2 (15.95 s). Any other text is read in one take at natural speed. Use `--language en`, or another code, to set its language. A new script file is copied into `scripts-text/` and added to `scripts.json`. `--layout circle --background <image>` puts the face in a circle over the image.
+- **Speakers:** `--face clip/<name>/<file>` adds a new speaker. The voice comes from the same clip, or from `--voice`. The first 15 s are used unless you pass `--voice-start` and `--voice-end`, and the words are transcribed with Whisper unless you pass `--voice-text`. Check the transcript in `speakers.json`: cloning is best when it matches exactly. A clean 5–15 s recording of only that person works best.
+- **Reuse:** the narration for a script and speaker is made once and shared by both models. Existing videos are skipped. `--force` redoes them, and `--seed N` gives a new take of the voice.
+- **Circle crop:** for a new speaker it's a centred square of the frame. To change it, set `"circle": {"crop": [size, x, y]}` in `speakers.json`, measured on the face video scaled to at most 720 px high.
+- **GPU:** steps run one after another. If `run.py` started MuseTalk, it stops it before LatentSync so the two don't share a small GPU.

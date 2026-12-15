@@ -1,5 +1,5 @@
 {
-  "_about": "One entry per speaker. Paths are relative to the project root. 'face' is the video or photo MuseTalk and LatentSync animate. 'voice' is the reference recording OmniVoice clones, trimmed to voice_start..voice_end seconds; 'transcript' is exactly what is said in that trimmed part. 'seeds' are the English seeds used for our published narration (Hindi uses seed + 1).",
+  "_about": "One entry per speaker; the page lists them in this order. Paths are relative to the project root. 'face' is the video or photo to animate. 'voice' is the recording to clone, trimmed to voice_start..voice_end seconds; 'transcript' is exactly what is said in that part. 'seeds' fix the narration per script (Hindi uses seed + 1). 'circle' is the face square for the circle layout, in the face video after it is scaled to at most 720 px high: crop [size, x, y], or an ffmpeg 'filter'. src/run.py adds new speakers here by itself.",
   "seconds": 30,
   "english_seconds": 13.65,
   "hindi_seconds": 15.95,
@@ -15,6 +15,13 @@
       "seeds": {
         "environment": 2359,
         "motivation": 6771
+      },
+      "circle": {
+        "crop": [
+          486,
+          208,
+          0
+        ]
       }
     },
     {
@@ -28,6 +35,13 @@
       "seeds": {
         "environment": 2363,
         "motivation": 6799
+      },
+      "circle": {
+        "crop": [
+          632,
+          172,
+          0
+        ]
       }
     },
     {
@@ -41,6 +55,13 @@
       "seeds": {
         "environment": 2365,
         "motivation": 6801
+      },
+      "circle": {
+        "crop": [
+          610,
+          194,
+          0
+        ]
       }
     },
     {
@@ -54,6 +75,13 @@
       "seeds": {
         "environment": 2361,
         "motivation": 6775
+      },
+      "circle": {
+        "crop": [
+          632,
+          104,
+          8
+        ]
       }
     },
     {
@@ -67,6 +95,13 @@
       "seeds": {
         "environment": 2359,
         "motivation": 6773
+      },
+      "circle": {
+        "crop": [
+          540,
+          0,
+          34
+        ]
       }
     },
     {
@@ -80,6 +115,13 @@
       "seeds": {
         "environment": 2367,
         "motivation": 6779
+      },
+      "circle": {
+        "crop": [
+          594,
+          144,
+          0
+        ]
       }
     },
     {
@@ -93,6 +135,10 @@
       "seeds": {
         "environment": 2369,
         "motivation": 6777
+      },
+      "circle": {
+        "filter": "crop=540:612:0:72,pad=612:612:36:0,fillborders=left=36:right=36:mode=smear",
+        "soft_edges": true
       }
     }
   ]

@@ -7,4 +7,3 @@ src/musetalk/service/run/
 src/musetalk/service/data/
 src/musetalk/service/engine/MuseTalk/
 src/musetalk/service/engine/*.tar.gz*
-src/latentsync/local/runs/

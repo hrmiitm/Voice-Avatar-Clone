@@ -1,0 +1,20 @@
+{
+  "_about": "Scripts the page shows, in order. 'file' is under scripts-text/. 'layout' is plain (the face video as is) or circle (the face in a circle over 'background'). 'hindi_at' is where the page marks the switch to Hindi, or null. src/run.py adds new scripts here by itself.",
+  "scripts": [
+    {
+      "id": "environment",
+      "name": "Environment",
+      "file": "environment.md",
+      "layout": "plain",
+      "hindi_at": 14.0
+    },
+    {
+      "id": "motivation",
+      "name": "Motivation",
+      "file": "motivation.md",
+      "layout": "circle",
+      "background": "scripts-text/motivation-background.png",
+      "hindi_at": 14.0
+    }
+  ]
+}

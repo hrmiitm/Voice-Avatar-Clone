@@ -1,6 +1,6 @@
 # VoiceStudio / OmniVoice: the cloned voices
 
-Each speaker's narration (`<theme>-videos/<id>-<theme>.wav`) is their own voice reading the script: English for about 14 s, then Hindi for about 16 s, 30 s in total.
+Each speaker's narration (`results/<script>/<model>/<speaker>.wav`) is their own voice reading the script. Our two scripts are 30 s: English for about 14 s, then Hindi for about 16 s.
 
 - VoiceStudio (desktop app, official): https://github.com/debpalash/VoiceStudio. Its default engine is OmniVoice.
 - OmniVoice (the model, official): https://github.com/k2-fsa/OmniVoice. Weights: https://huggingface.co/k2-fsa/OmniVoice (about 3.1 GB). We used `omnivoice` 0.6.1.
@@ -12,7 +12,8 @@ We did **not** click through the VoiceStudio app for the published audio. We cal
 
 | File | What it is |
 |---|---|
-| `generate_narration.py` | Makes the 30 s bilingual narration for every speaker in `src/speakers.json` from `<theme>-script.md`. With the seeds in `speakers.json` it reproduces our published WAVs exactly: we checked, byte for byte. |
+| `generate_narration.py` | Makes the narration for speakers in `src/speakers.json` from a script in `scripts-text/`. Bilingual scripts give 30 s, English then Hindi. Any other text is read in one take. With our seeds it reproduces our published WAVs byte for byte. `src/run.py` calls it. |
+| `transcribe.py` | Writes down what is said in a new speaker's recording (faster-whisper), for their voice transcript. `src/run.py` calls it. |
 | `../speakers.json` | Per speaker: the reference recording, which part of it to clone from (`voice_start`, `voice_end`), the exact transcript of that part, the face clip, and the seeds. Also the slot lengths: English 13.65 s, Hindi 15.95 s. |
 
 How it works, per speaker:
@@ -30,12 +31,11 @@ Pick one:
 - **A. Install VoiceStudio** (simplest if you also want the app): install it from its README, let its first-run setup download the runtime and OmniVoice, then run the script with its Python. On Linux: `~/.config/VoiceStudio/runtime/project/.venv/bin/python`.
 - **B. OmniVoice only:** a Python 3.10+ environment with a CUDA build of PyTorch for your GPU, then `pip install omnivoice` (pin `omnivoice==0.6.1` to match us) and `soundfile`. The weights download from Hugging Face on first run. Also needs ffmpeg.
 
-Then:
+Then point `src/run.py` at that Python with `OMNIVOICE_PYTHON=<path>` (the VoiceStudio path is the default). To make narration on its own:
 ```bash
-<that python> src/voicestudio/generate_narration.py --theme environment --out /tmp/narration          # all speakers
-<that python> src/voicestudio/generate_narration.py --theme motivation --out /tmp/narration anand jk   # some
+<that python> src/voicestudio/generate_narration.py --script scripts-text/environment.md --theme environment --out /tmp/narration anand
 ```
-Set `HF_HUB_OFFLINE=1` once the weights are downloaded.
+`transcribe.py` needs `faster-whisper` in the same Python. VoiceStudio's Python has it, otherwise `pip install faster-whisper`.
 
 ## Choosing settings for your hardware
 
@@ -45,4 +45,4 @@ Set `HF_HUB_OFFLINE=1` once the weights are downloaded.
 | Smaller GPU, or out of memory | `--device cpu` works but is slow (minutes per narration). In the app, the OmniVoice GGUF engine (Q8_0) uses less memory. Note that `generate_narration.py` uses the PyTorch model. |
 | Apple Silicon | Try `--device mps`. We haven't tested it. |
 
-To get new takes, add `--seed <number>` or change the seeds in `speakers.json`. A new speaker needs a clean 5–15 s reference recording of only them, and the exact words they say in it.
+To get a new take, pass `--seed <number>` to `src/run.py` together with `--force`.

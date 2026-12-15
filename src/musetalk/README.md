@@ -1,6 +1,6 @@
 # MuseTalk 1.5: first lip-sync model
 
-These are the files we used to make the `environment-videos/` and `motivation-videos/` folders. MuseTalk's own code is **not changed**. We run it unmodified inside a small local web service of our own.
+This is how we made the `results/<script>/musetalk/` videos. MuseTalk's own code is **not changed**. We run it unmodified inside a small local web service of our own.
 
 - Official repo: https://github.com/TMElyralab/MuseTalk
 - Code we used: commit `c7513c27150a86d8c11222a5058940269fd06196`, pinned in `service/engine/REVISION`
@@ -16,14 +16,12 @@ These are the files we used to make the `environment-videos/` and `motivation-vi
 | `service/start.sh`, `stop.sh`, `test.sh` | Start it (as a systemd user unit), stop it, run an end-to-end test. `start.sh --foreground` runs it in the terminal instead. |
 | `service/config.env` | Settings: port, `MUSETALK_BATCH_SIZE` (frames per GPU step), longest footage kept, frame rate. |
 | `service/musetalk_service.py`, `engine_runtime.py`, `scripts/` | The service code. `scripts/enhance_video.py` is an optional face-restoration pass (GFPGAN). We did not use it for the published videos. |
-| `musetalk_jobs.py` | **Our batch runner.** For each speaker in `src/speakers.json`, it sends the face and `<id>-<theme>.wav` to the service with our settings (full frame, 25 fps, MP4), waits, checks the result is 30 s / 750 frames, and saves it. It resumes if stopped. |
 
 ## Setup steps for an agent
 
 1. Copy `service/` to where the service should live and run `setup.sh`. Run it again if a download breaks: finished files are kept. Expect about 4.7 GB of weights plus about 5–6 GB for the Python environment.
 2. `start.sh` (it waits until the models are loaded), then `test.sh` (renders MuseTalk's sample).
-3. Make videos: `python3 src/musetalk/musetalk_jobs.py --theme environment --narration <wav folder> --out <folder>`. For motivation, run `src/common/motivation_layout.py` on the result afterwards. `src/make_videos.sh` does all of this in one go.
-4. `stop.sh` when done, to free the GPU.
+3. Make videos with `python3 src/run.py ... --model musetalk`. It starts the service if it isn't running, sends each face and narration with our settings (full frame, 25 fps, MP4), and stops the service again if it started it. Set `MUSETALK_DIR` if you put the service somewhere other than `~/services/musetalk`.
 
 ## Choosing settings for your hardware
 
