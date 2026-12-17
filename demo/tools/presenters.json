@@ -1,0 +1,5 @@
+{
+  "_about": "Per speaker (ids from src/speakers.json): the part of their face video used for the presenter, in seconds. Pick a stretch where they face the camera and their hands stay out of frame; MuseTalk plays it forward and back under the speech. A speaker not listed uses the whole video.",
+  "anand": { "footage": [2.0, 7.0] },
+  "trump": { "footage": [0.0, 5.5] }
+}

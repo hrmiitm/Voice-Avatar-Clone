@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en" dir="auto" data-theme="auto">
+
+<head>
+<!-- Local copy of https://www.s-anand.net/blog/52-ways-i-specify-and-verify-agents/ (CC0), downloaded 2026-12-17. Assets in assets/; analytics removed. --><meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta name="robots" content="index, follow">
+<title>52 Ways I Specify and Verify Agents | S Anand</title>
+<meta name="keywords" content="prompt-engineering, ai-agents, llms, fact-checking"><meta name="description" content="I analyzed more than 11,000 prompts to identify and rank 52 techniques I use to specify agent work and verify its results: 30 prompting approaches and 22 …">
+<meta name="author" content="sanand">
+<link rel="canonical" href="https://www.s-anand.net/blog/52-ways-i-specify-and-verify-agents/">
+<link rel="alternate" type="text/markdown" href="https://raw.githubusercontent.com/sanand0/blog/main/posts/2026/52-ways-i-specify-and-verify-agents.md">
+<meta data-pagefind-meta="categories[content]" content="llms, how-i-do-things">
+<meta data-pagefind-filter="category[content]" content="llms">
+<meta data-pagefind-filter="category[content]" content="how-i-do-things">
+<meta data-pagefind-meta="tags[content]" content="prompt-engineering, ai-agents, llms, fact-checking">
+<meta data-pagefind-meta="year[content]" data-pagefind-filter="year[content]" content="2026">
+<meta data-pagefind-meta="date[content]" content="2026-11-02">
+<link href="assets/stylesheet.css" rel="preload stylesheet" as="style">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon.svg">
+<link rel="apple-touch-icon" href="assets/favicon.svg">
+<link rel="mask-icon" href="assets/favicon.svg">
+<meta name="theme-color" content="#2e2e33">
+<meta name="msapplication-TileColor" content="#2e2e33">
+<link rel="alternate" hreflang="en" href="https://www.s-anand.net/blog/52-ways-i-specify-and-verify-agents/">
+<noscript>
+    <style>
+        #theme-toggle,
+        .top-link {
+            display: none;
+        }
+
+    </style>
+    <style>
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --theme: rgb(29, 30, 32);
+                --entry: rgb(46, 46, 51);
+                --primary: rgb(218, 218, 219);
+                --secondary: rgb(155, 156, 157);
+                --tertiary: rgb(65, 66, 68);
+                --content: rgb(196, 196, 197);
+                --code-block-bg: rgb(46, 46, 51);
+                --code-bg: rgb(55, 56, 62);
+                --border: rgb(51, 51, 51);
+                color-scheme: dark;
+            }
+
+            .list {
+                background: var(--theme);
+            }
+
+            .toc {
+                background: var(--entry);
+            }
+        }
+
+        @media (prefers-color-scheme: light) {
+            .list::-webkit-scrollbar-thumb {
+                border-color: var(--code-bg);
+            }
+        }
+
+    </style>
+</noscript>
+<script>
+    if (localStorage.getItem("pref-theme") === "dark") {
+        document.querySelector("html").dataset.theme = 'dark';
+    } else if (localStorage.getItem("pref-theme") === "light") {
+       document.querySelector("html").dataset.theme = 'light';
+    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.querySelector("html").dataset.theme = 'dark';
+    } else {
+        document.querySelector("html").dataset.theme = 'light';
+    }
+
+</script><link rel="stylesheet" href="assets/custom.css">
+<meta property="og:url" content="https://www.s-anand.net/blog/52-ways-i-specify-and-verify-agents/">
+  <meta property="og:site_name" content="S Anand">
+  <meta property="og:title" content="52 Ways I Specify and Verify Agents">
+  <meta property="og:description" content="I analyzed more than 11,000 prompts to identify and rank 52 techniques I use to specify agent work and verify its results: 30 prompting approaches and 22 …">
+  <meta property="og:locale" content="en-us">
+  <meta property="og:type" content="article">
+    <meta property="article:section" content="posts">
+    <meta property="article:published_time" content="2026-11-02T20:20:52+05:30">
+    <meta property="article:modified_time" content="2026-11-02T20:20:52+05:30">
+    <meta property="article:tag" content="prompt-engineering">
+    <meta property="article:tag" content="ai-agents">
+    <meta property="article:tag" content="llms">
+    <meta property="article:tag" content="fact-checking">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="52 Ways I Specify and Verify Agents"><meta name="twitter:description" content="I analyzed more than 11,000 prompts to identify and rank 52 techniques I use to specify agent work and verify its results: 30 prompting approaches and 22 …">
+
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position":  1 ,
+      "name": "Posts",
+      "item": "https://www.s-anand.net/blog/posts/"
+    }, 
+    {
+      "@type": "ListItem",
+      "position":  2 ,
+      "name": "52 Ways I Specify and Verify Agents",
+      "item": "https://www.s-anand.net/blog/52-ways-i-specify-and-verify-agents/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "52 Ways I Specify and Verify Agents",
+  "name": "52 Ways I Specify and Verify Agents",
+  "description":"I analyzed more than 11,000 prompts to identify and rank 52 techniques I use to specify agent work and verify its results: 30 prompting approaches and 22 …",
+  "keywords": [
+    "prompt-engineering", "ai-agents", "llms", "fact-checking"
+  ],
+  "articleBody": "Since agents do most of the work, specification (telling it what to do) and verification (making sure it did it right) is more important than execution.\nThis is what I’m often asked about. Of the ~600 questions people asked me this year, half were deciding what to do / ask for and every sixth question was about checking if it worked. I checked. For example:\n“What should we ask agents to do when we only have a dataset and no clear use case?”\nOr:\n“How can I verify agent work when I do not know the domain well enough to judge it?”\nBut my advice usually has 3 problems.\nIt’s incomplete. I share 2-3 techniques, but I use dozens. It’s unstructured. People already know some techniques. I add more to the pile, but there’s no clear pattern. It’s unprioritized. Some techniques work better than others. I rarely explain which. Luckily, ChatGPT, Claude, Codex, etc. allow us to export our conversations. So I searched over 11,000 prompts I’ve given agents this year to extract the top techniques I use to specify and verify work. I estimated how often I use them and ranked them by how useful I think they are. Here’s the result.\nThis page features the 30 prompting approaches I’ve used and the 22 verification approaches I’ve used, prioritized based on frequency, impact, and effectiveness.\nFor example, my top prompting techniques are:\nSay where and how to save it: That way, I know where the result is and what to do with it next. Real example: “Create a Word doc which has images of 73 plants, each with a heading with the plant’s name (common name in English or Hindi). Save it on @LocalMCP as ~/Downloads/plant-images.docx.” Give it the output format. That way, it knows what to create. Real example: “I have uploaded a market report, from last week. Create exactly the same report in exactly the same format, but for today.” Point it to the right source. That way, it reads the material I meant, not something similar. Real example: “Using Local MCP, read prompts/gwslog.md and give me the feature list I would want from gwslog.py based on the features I’ve requested for recent scripts and how I’ve used them (see prompts/*.md, actual scripts, tmp.fish-history)” You probably already do these. Here are some from the end of my list - and they’re more interesting. Like:\nDescribe the style. Real example: “Write like Malcolm Gladwell.” Or “Podcast style, no formatting.” Very helpful in making the output easier for you to read. Share what you really did. Real example: “FYI - no response required. I sent this with almost no changes after reviewing. It’s a reasonable approach.” At the end of a chat, I tell the agent what I actually did or changed. It helps when I continue the chat later - and gives me useful data for future analysis. Just say “Continue”. I ask the agent to plan, then execute the next step when I say “Continue”. This lets me review the plan before it acts, and break big tasks into smaller steps. My top verification techniques are:\nRun it for real. Tell it to run realistic test cases and show the results. Code that looks right may still fail. Real example: “You can’t write to it directly, but create a copy, run and test, verify that it’s working as intended in every way, revise as required, and let me download the file.” Stage before it’s irreversible. Let it test or prepare a change before applying it for real. Real example: “Draft only. NEVER send or modify email.” Or, “OK, proceed with this, deploy to exam-dev and test it.” Check the checker. Is your test case correct in the first place? Are you checking the right behaviors? Real example: “Before fixing, make sure the test is correct and the code is what needs fixing. then fix.” Again, most people do at least #1 and #2. #3 was initially a surprise to me - but checking the verifier has quite a high ROI. Otherwise, the agent might actually break correct code.\nBut as before, the ones near the end are more interesting. Like:\nTest with alternatives. Make sure the result doesn’t change when you change the inputs a little bit. Real example: “Try a few more prompt variations on a sample and see if any are promising and add the most promising variation to the result set.” Show actual text. You can spot errors instantly with text you recognize or verify. Real example: “Show key snippets of actual prompts \u0026 results verbatim in code blocks.” Flag the guesses. That way, I know what to check. Real example: “Propose a resolution with evidence, or mark #UNRESOLVED and state what evidence would settle it.” Fail loudly. Real example: “Work through @LocalMCP. First check that it works; stop if unavailable.” That makes sure it doesn’t silently assume something or try alternatives. These are based on actual usage (over 10,000 prompts) and real data, so I guess that counts for something.\nA good way to use this might be: start at the end and skim through. If you spot something, test it out. If it works for you, share it with others.\nBetter yet, paste this in your agent (if it can read past conversations):\nBased on my past conversations, what techniques in https://files.s-anand.net/pages/verification-techniques/ (if any) are relevant to me AND necessary, e.g. because you tend to miss it?\nList them, prioritized. Tell me how I can reuse those - without my having to tell you each time.\n",
+  "wordCount" : "924",
+  "inLanguage": "en",
+  "datePublished": "2026-11-02T20:20:52+05:30",
+  "dateModified": "2026-11-02T20:20:52+05:30",
+  "author":{
+    "@type": "Person",
+    "name": "sanand"
+  },
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "/blog/52-ways-i-specify-and-verify-agents/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "S Anand",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "assets/favicon.svg"
+    }
+  }
+}
+</script>
+
+<link rel="stylesheet" href="../tools/player.css">
+</head>
+<body id="top">
+    <header class="header">
+    <nav class="nav">
+        <div class="logo"><a href="https://www.s-anand.net/" accesskey="h" title="S Anand (Alt + H)">S Anand</a>
+            <div class="logo-switches">
+                <button id="theme-toggle" accesskey="t" title="(Alt + T)" aria-label="Toggle theme">
+                    <svg id="moon" xmlns="http://www.w3.org/2000/svg" width="24" height="18" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg id="sun" xmlns="http://www.w3.org/2000/svg" width="24" height="18" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <ul id="menu">
+            <li>
+                <a href="https://www.s-anand.net/blog/search/" title="Search (Alt &#43; /)" accesskey=/>
+                    <span>Search</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+</header>
+<main class="main">
+
+<article class="post-single">
+  <header class="post-header">
+    
+    <h1 class="post-title entry-hint-parent" data-pagefind-body data-pagefind-meta="title">
+      52 Ways I Specify and Verify Agents
+    </h1>
+    <div class="post-description" data-pagefind-body data-pagefind-meta="description">
+      I analyzed more than 11,000 prompts to identify and rank 52 techniques I use to specify agent work and verify its results: 30 prompting approaches and 22 checks.
+    </div>
+    <div class="post-meta"><span class="post-meta-date"><time datetime="2026-11-02T20:20:52+05:30">Mon, <a href="https://www.s-anand.net/blog/2026/11/02/">2</a> <a href="https://www.s-anand.net/blog/2026/11/">Nov</a> <a href="https://www.s-anand.net/blog/2026/">2026</a></time></span>&nbsp;•&nbsp;<span class="post-meta-cats"><a href="https://www.s-anand.net/blog/category/llms/">LLMs</a>, <a href="https://www.s-anand.net/blog/category/how-i-do-things/">How I do things</a></span>&nbsp;•&nbsp;<span class="post-meta-tags"><a href="https://www.s-anand.net/blog/tag/prompt-engineering/">prompt-engineering</a>, <a href="https://www.s-anand.net/blog/tag/ai-agents/">ai-agents</a>, <a href="https://www.s-anand.net/blog/tag/llms/">llms</a>, <a href="https://www.s-anand.net/blog/tag/fact-checking/">fact-checking</a></span>&nbsp;•&nbsp;<span class="post-meta-permalink"><a href="https://www.s-anand.net/blog/52-ways-i-specify-and-verify-agents/">Permalink</a></span></div>
+  </header> 
+  <div class="post-content" data-pagefind-body><p>Since agents do most of the work, <em>specification</em> (telling it what to do) and <em>verification</em> (making sure it did it right) is more important than <em>execution</em>.</p>
+<p>This is what I&rsquo;m often asked about. Of the ~600 <a href="https://www.s-anand.net/blog/questions-i-am-asked/">questions people asked me</a> this year, <strong>half</strong> were deciding what to do / ask for and <em>every sixth</em> question was about checking if it worked. <a href="https://chatgpt.com/share/6ae8a6fe-79b8-83ec-b3cb-2fb60357a1f8">I checked</a>. <!-- https://chatgpt.com/c/6ae8a41f-add8-83ec-aadf-da224d16cb78 --></p>
+<p>For example:</p>
+<blockquote>
+<p>“What should we ask agents to do when we only have a dataset and no clear use case?”</p>
+</blockquote>
+<p>Or:</p>
+<blockquote>
+<p>“How can I verify agent work when I do not know the domain well enough to judge it?”</p>
+</blockquote>
+<p>But my advice usually has 3 problems.</p>
+<ol>
+<li>It&rsquo;s <strong>incomplete</strong>. I share 2-3 techniques, but I use dozens.</li>
+<li>It&rsquo;s <strong>unstructured</strong>. People already know some techniques. I add more to the pile, but there&rsquo;s no clear pattern.</li>
+<li>It&rsquo;s <strong>unprioritized</strong>. Some techniques work better than others. I rarely explain which.</li>
+</ol>
+<p>Luckily, ChatGPT, Claude, Codex, etc. allow us to export our conversations. So I searched over 11,000 prompts I&rsquo;ve given agents this year to extract the top techniques I use to specify and verify work. I estimated how often I use them and ranked them by how useful I think they are. Here&rsquo;s the result.</p>
+<p><a href="https://files.s-anand.net/pages/verification-techniques/#?m=specify"><img loading="lazy" src="assets/2026-11-02-my-specification-techniques.avif"></a></p>
+<p>This page features the 30 prompting approaches I&rsquo;ve used and the 22 verification approaches I&rsquo;ve used, prioritized based on frequency, impact, and effectiveness.</p>
+<p>For example, my top prompting techniques are:</p>
+<ol>
+<li><strong><a href="https://files.s-anand.net/pages/verification-techniques/#?m=specify&amp;show=30&amp;t=say-where-and-how-to-save-it&amp;open=1">Say where and how to save it</a></strong>: That way, I know where the result is and what to do with it next. <a href="https://chatgpt.com/share/6aaa616d-12d0-83ec-892c-992bced007b6">Real example</a>: &ldquo;Create a Word doc which has images of 73 plants, each with a heading with the plant&rsquo;s name (common name in English or Hindi). Save it on @LocalMCP as ~/Downloads/plant-images.docx.&rdquo;</li>
+<li><strong><a href="https://files.s-anand.net/pages/verification-techniques/#?m=specify&amp;show=30&amp;t=give-it-the-output-format&amp;open=1">Give it the output format</a></strong>. That way, it knows what to create. <a href="https://claude.ai/share/a11e35de-7feb-4f73-9068-5a1a577db3e2">Real example</a>: &ldquo;I have uploaded a market report, from last week. Create exactly the same report in exactly the same format, but for today.&rdquo;</li>
+<li><strong><a href="https://files.s-anand.net/pages/verification-techniques/#?m=specify&amp;show=30&amp;t=point-it-to-the-right-source&amp;open=1">Point it to the right source</a></strong>. That way, it reads the material I meant, not something similar. Real example: &ldquo;Using Local MCP, read prompts/gwslog.md and give me the feature list I would want from gwslog.py based on the features I&rsquo;ve requested for recent scripts and how I&rsquo;ve used them (see prompts/*.md, actual scripts, tmp.fish-history)&rdquo;</li>
+</ol>
+<p>You probably already do these. Here are some from the end of my list - and they&rsquo;re more interesting. Like:</p>
+<ol start="28">
+<li><strong><a href="https://files.s-anand.net/pages/verification-techniques/#?m=specify&amp;show=30&amp;t=describe-the-style&amp;open=1">Describe the style</a></strong>. Real example: &ldquo;Write like Malcolm Gladwell.&rdquo; Or &ldquo;Podcast style, no formatting.&rdquo; Very helpful in making the output easier for you to read.</li>
+<li><strong><a href="https://files.s-anand.net/pages/verification-techniques/#?m=specify&amp;show=30&amp;t=share-what-you-really-did&amp;open=1">Share what you really did</a></strong>. Real example: &ldquo;FYI - no response required. I sent this with almost no changes after reviewing. It&rsquo;s a reasonable approach.&rdquo; At the end of a chat, I tell the agent what I actually did or changed. It helps when I continue the chat later - and gives me useful data for future analysis.</li>
+<li><strong><a href="https://files.s-anand.net/pages/verification-techniques/#?m=specify&amp;show=30&amp;t=just-say-continue&amp;open=1">Just say &ldquo;Continue&rdquo;</a></strong>. I ask the agent to plan, then execute the next step when I say &ldquo;Continue&rdquo;. This lets me review the plan before it acts, and break big tasks into smaller steps.</li>
+</ol>
+<p><a href="https://files.s-anand.net/pages/verification-techniques/#?m=verify"><img loading="lazy" src="assets/2026-11-02-my-verification-techniques.avif"></a></p>
+<p>My top verification techniques are:</p>
+<ol>
+<li><strong><a href="https://files.s-anand.net/pages/verification-techniques/#?m=verify&amp;show=22&amp;t=run-it&amp;open=1">Run it for real</a></strong>. Tell it to run realistic test cases and show the results. Code that looks right may still fail. Real example: &ldquo;You can&rsquo;t write to it directly, but create a copy, run and test, verify that it&rsquo;s working as intended in every way, revise as required, and let me download the file.&rdquo;</li>
+<li><strong><a href="https://files.s-anand.net/pages/verification-techniques/#?m=verify&amp;show=22&amp;t=try-before-you-commit&amp;open=1">Stage before it&rsquo;s irreversible</a></strong>. Let it test or prepare a change before applying it for real. Real example: &ldquo;Draft only. NEVER send or modify email.&rdquo; Or, &ldquo;OK, proceed with this, deploy to exam-dev and test it.&rdquo;</li>
+<li><strong><a href="https://files.s-anand.net/pages/verification-techniques/#?m=verify&amp;show=22&amp;t=test-the-tester&amp;open=1">Check the checker</a></strong>. Is your test case correct in the first place? Are you checking the right behaviors? Real example: &ldquo;Before fixing, make sure the test is correct and the code is what needs fixing. then fix.&rdquo;</li>
+</ol>
+<p>Again, most people do at least #1 and #2. #3 was initially a surprise to me - but checking the verifier has quite a high ROI. Otherwise, the agent might actually <em>break</em> correct code.</p>
+<p>But as before, the ones near the end are more interesting. Like:</p>
+<ol start="19">
+<li><strong><a href="https://files.s-anand.net/pages/verification-techniques/#?m=verify&amp;show=22&amp;t=test-with-alternatives&amp;open=1">Test with alternatives</a></strong>. Make sure the result doesn&rsquo;t change when you change the inputs a little bit. Real example: &ldquo;Try a few more prompt variations on a sample and see if any are promising and add the most promising variation to the result set.&rdquo;</li>
+<li><strong><a href="https://files.s-anand.net/pages/verification-techniques/#?m=verify&amp;show=22&amp;t=show-actual-text&amp;open=1">Show actual text</a></strong>. You can spot errors instantly with text you recognize or verify. Real example: &ldquo;Show key snippets of actual prompts &amp; results verbatim in code blocks.&rdquo;</li>
+<li><strong><a href="https://files.s-anand.net/pages/verification-techniques/#?m=verify&amp;show=22&amp;t=flag-the-guesses&amp;open=1">Flag the guesses</a></strong>. That way, I know what to check. Real example: &ldquo;Propose a resolution with evidence, or mark #UNRESOLVED and state what evidence would settle it.&rdquo;</li>
+<li><strong><a href="https://files.s-anand.net/pages/verification-techniques/#?m=verify&amp;show=22&amp;t=fail-loudly&amp;open=1">Fail loudly</a></strong>. Real example: &ldquo;Work through @LocalMCP. First check that it works; stop if unavailable.&rdquo; That makes sure it doesn&rsquo;t silently assume something or try alternatives.</li>
+</ol>
+<hr>
+<p>These are based on actual usage (over 10,000 prompts) and real data, so I guess that counts for something.</p>
+<p>A good way to use this might be: <strong>start at the end</strong> and <strong>skim</strong> through. If you spot something, <em>test it out</em>. If it works for you, share it with others.</p>
+<p>Better yet, paste this in your agent (if it can read past conversations):</p>
+<blockquote>
+<p>Based on my past conversations, what techniques in <a href="https://files.s-anand.net/pages/verification-techniques/">https://files.s-anand.net/pages/verification-techniques/</a> (if any) are relevant to me AND necessary, e.g. because you tend to miss it?</p>
+<p>List them, prioritized. Tell me how I can reuse those - without my having to tell you each time.</p>
+</blockquote>
+
+
+  </div>
+<section class="related-posts">
+  <h2>Related</h2>
+  <ul>
+    <li>
+      <a href="https://www.s-anand.net/blog/how-i-verify-and-delegate-to-ai/">How I Verify And Delegate to AI</a>
+      <time datetime="2026-09-05T12:00:58&#43;08:00">Sat, 5 Sep 2026</time><p>I turned a data storytelling keynote into a survey of what stops people from using AI. Then I mined my August chat logs for my verification and delegation techniques.</p>
+    </li>
+    <li>
+      <a href="https://www.s-anand.net/blog/28-ways-i-review-agents/">28 Ways I Review Agents</a>
+      <time datetime="2026-11-06T10:13:29&#43;08:00">Fri, 6 Nov 2026</time><p>I collected 28 ways I review AI agents, based on more than 10,000 prompts. Examples include asking for writing that sounds like me and pausing when usage limits are near.</p>
+    </li>
+    <li>
+      <a href="https://www.s-anand.net/blog/things-i-learned-26-jul-2026/">Things I Learned - 26 Jul 2026</a>
+      <time datetime="2026-07-26T00:00:00Z">Sun, 26 Jul 2026</time><p>This week I learned how context makes AI email replies useful, why Claude Code benefits from fewer examples and tools, and how agents can turn documents, videos, and datasets into practical skills.</p>
+    </li>
+    <li>
+      <a href="https://www.s-anand.net/blog/things-i-learned-05-jul-2026/">Things I Learned - 05 Jul 2026</a>
+      <time datetime="2026-07-05T00:00:00Z">Sun, 5 Jul 2026</time><p>I learned that practice beats explanation in teaching, attachment builds connection, and Claude Code rules and sub-agents can improve workflows. I also tested offline archiving and noted new AI tools, models, and MCP features.</p>
+    </li>
+    <li>
+      <a href="https://www.s-anand.net/blog/things-i-learned-06-dec-2026/">Things I Learned - 06 Dec 2026</a>
+      <time datetime="2026-12-06T00:00:00Z">Sun, 6 Dec 2026</time><p>I learned that the hard part keeps changing, from writing code to knowing what to build, and that good agent prompts depend on knowing what you want. I also corrected several mistakes about AI, surveys, and software.</p>
+    </li>
+  </ul>
+</section>
+
+
+  <footer class="post-footer">
+  </footer>
+</article>
+    </main>
+    
+<footer class="footer">
+    <div class="footer-columns">
+        <details class="footer-section" id="footer-categories" open>
+            <summary>Categories</summary>
+            <ul>
+                <li><a href="https://www.s-anand.net/blog/category/links/" style="--bar-width: 100.0%"><span class="nav-name">Links</span><span class="nav-count">1794</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/llms/" style="--bar-width: 100.0%"><span class="nav-name">LLMs</span><span class="nav-count">333</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/how-i-do-things/" style="--bar-width: 100.0%"><span class="nav-name">How I do things</span><span class="nav-count">204</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/things-i-learned/" style="--bar-width: 78.4%"><span class="nav-name">Things I learned</span><span class="nav-count">160</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/coding/" style="--bar-width: 67.6%"><span class="nav-name">Coding</span><span class="nav-count">138</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/linkedin/" style="--bar-width: 65.2%"><span class="nav-name">LinkedIn</span><span class="nav-count">133</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/talks/" style="--bar-width: 42.2%"><span class="nav-name">Talks</span><span class="nav-count">86</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/my-best-links/" style="--bar-width: 33.8%"><span class="nav-name">My best links</span><span class="nav-count">69</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/funny/" style="--bar-width: 30.9%"><span class="nav-name">Funny</span><span class="nav-count">63</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/education/" style="--bar-width: 29.4%"><span class="nav-name">Education</span><span class="nav-count">60</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/visualisation/" style="--bar-width: 27.9%"><span class="nav-name">Visualisation</span><span class="nav-count">57</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/data/" style="--bar-width: 21.1%"><span class="nav-name">Data</span><span class="nav-count">43</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/business-realities/" style="--bar-width: 20.1%"><span class="nav-name">Business realities</span><span class="nav-count">41</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/quizzes/" style="--bar-width: 20.1%"><span class="nav-name">Quizzes</span><span class="nav-count">41</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/tools/" style="--bar-width: 16.7%"><span class="nav-name">Tools</span><span class="nav-count">34</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/top-10-lists/" style="--bar-width: 14.7%"><span class="nav-name">Top 10 lists</span><span class="nav-count">30</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/london-2000/" style="--bar-width: 14.2%"><span class="nav-name">London 2000</span><span class="nav-count">29</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/london-2005/" style="--bar-width: 13.2%"><span class="nav-name">London 2005</span><span class="nav-count">27</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/excel-tips/" style="--bar-width: 12.3%"><span class="nav-name">Excel tips</span><span class="nav-count">25</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/games/" style="--bar-width: 11.8%"><span class="nav-name">Games</span><span class="nav-count">24</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/interesting-experiences/" style="--bar-width: 11.3%"><span class="nav-name">Interesting experiences</span><span class="nav-count">23</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/mumbai/" style="--bar-width: 9.8%"><span class="nav-name">Mumbai</span><span class="nav-count">20</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/classical-ilayaraja/" style="--bar-width: 7.4%"><span class="nav-name">Classical Ilayaraja</span><span class="nav-count">15</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/chat-transcripts/" style="--bar-width: 5.9%"><span class="nav-name">Chat transcripts</span><span class="nav-count">12</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/experiments/" style="--bar-width: 5.4%"><span class="nav-name">Experiments</span><span class="nav-count">11</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/interviews/" style="--bar-width: 4.4%"><span class="nav-name">Interviews</span><span class="nav-count">9</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/open-source/" style="--bar-width: 2.9%"><span class="nav-name">Open source</span><span class="nav-count">6</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/simple-explanations/" style="--bar-width: 2.9%"><span class="nav-name">Simple explanations</span><span class="nav-count">6</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/bangalore/" style="--bar-width: 2.5%"><span class="nav-name">Bangalore</span><span class="nav-count">5</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/category/diary/" style="--bar-width: 1.5%"><span class="nav-name">Diary</span><span class="nav-count">3</span></a></li>
+            </ul>
+        </details>
+        <details class="footer-section" id="footer-archives" open>
+            <summary>Archives</summary>
+            <ul><li><a href="https://www.s-anand.net/blog/2026/12/" style="--bar-width: 1.2%"><span class="nav-name">Dec 2026</span><span class="nav-count">4</span></a></li><li><a href="https://www.s-anand.net/blog/2026/11/" style="--bar-width: 8.0%"><span class="nav-name">Nov 2026</span><span class="nav-count">27</span></a></li><li><a href="https://www.s-anand.net/blog/2026/10/" style="--bar-width: 7.1%"><span class="nav-name">Oct 2026</span><span class="nav-count">24</span></a></li><li><a href="https://www.s-anand.net/blog/2026/09/" style="--bar-width: 6.5%"><span class="nav-name">Sep 2026</span><span class="nav-count">22</span></a></li><li><a href="https://www.s-anand.net/blog/2026/08/" style="--bar-width: 8.6%"><span class="nav-name">Aug 2026</span><span class="nav-count">29</span></a></li><li><a href="https://www.s-anand.net/blog/2026/07/" style="--bar-width: 5.1%"><span class="nav-name">Jul 2026</span><span class="nav-count">17</span></a></li><li><a href="https://www.s-anand.net/blog/2026/06/" style="--bar-width: 10.1%"><span class="nav-name">Jun 2026</span><span class="nav-count">34</span></a></li><li><a href="https://www.s-anand.net/blog/2026/05/" style="--bar-width: 8.0%"><span class="nav-name">May 2026</span><span class="nav-count">27</span></a></li><li><a href="https://www.s-anand.net/blog/2026/04/" style="--bar-width: 7.4%"><span class="nav-name">Apr 2026</span><span class="nav-count">25</span></a></li><li><a href="https://www.s-anand.net/blog/2026/03/" style="--bar-width: 14.9%"><span class="nav-name">Mar 2026</span><span class="nav-count">50</span></a></li><li><a href="https://www.s-anand.net/blog/2026/02/" style="--bar-width: 9.8%"><span class="nav-name">Feb 2026</span><span class="nav-count">33</span></a></li><li><a href="https://www.s-anand.net/blog/2026/01/" style="--bar-width: 11.6%"><span class="nav-name">Jan 2026</span><span class="nav-count">39</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2025/" style="--bar-width: 66.7%"><span class="nav-name">2025</span><span class="nav-count">224</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2024/" style="--bar-width: 36.9%"><span class="nav-name">2024</span><span class="nav-count">124</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2023/" style="--bar-width: 7.1%"><span class="nav-name">2023</span><span class="nav-count">24</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2022/" style="--bar-width: 6.2%"><span class="nav-name">2022</span><span class="nav-count">21</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2021/" style="--bar-width: 11.0%"><span class="nav-name">2021</span><span class="nav-count">37</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2020/" style="--bar-width: 3.3%"><span class="nav-name">2020</span><span class="nav-count">11</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2019/" style="--bar-width: 0.9%"><span class="nav-name">2019</span><span class="nav-count">3</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2018/" style="--bar-width: 0.3%"><span class="nav-name">2018</span><span class="nav-count">1</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2016/" style="--bar-width: 0.3%"><span class="nav-name">2016</span><span class="nav-count">1</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2015/" style="--bar-width: 0.6%"><span class="nav-name">2015</span><span class="nav-count">2</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2014/" style="--bar-width: 2.1%"><span class="nav-name">2014</span><span class="nav-count">7</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2013/" style="--bar-width: 2.4%"><span class="nav-name">2013</span><span class="nav-count">8</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2012/" style="--bar-width: 6.0%"><span class="nav-name">2012</span><span class="nav-count">20</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2011/" style="--bar-width: 6.5%"><span class="nav-name">2011</span><span class="nav-count">22</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2010/" style="--bar-width: 10.4%"><span class="nav-name">2010</span><span class="nav-count">35</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2009/" style="--bar-width: 7.7%"><span class="nav-name">2009</span><span class="nav-count">26</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2008/" style="--bar-width: 12.5%"><span class="nav-name">2008</span><span class="nav-count">42</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2007/" style="--bar-width: 23.2%"><span class="nav-name">2007</span><span class="nav-count">78</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2006/" style="--bar-width: 89.9%"><span class="nav-name">2006</span><span class="nav-count">302</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2005/" style="--bar-width: 100.0%"><span class="nav-name">2005</span><span class="nav-count">336</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2004/" style="--bar-width: 25.0%"><span class="nav-name">2004</span><span class="nav-count">84</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2003/" style="--bar-width: 34.2%"><span class="nav-name">2003</span><span class="nav-count">115</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2002/" style="--bar-width: 100.0%"><span class="nav-name">2002</span><span class="nav-count">517</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2001/" style="--bar-width: 100.0%"><span class="nav-name">2001</span><span class="nav-count">495</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/2000/" style="--bar-width: 52.1%"><span class="nav-name">2000</span><span class="nav-count">175</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/1999/" style="--bar-width: 3.0%"><span class="nav-name">1999</span><span class="nav-count">10</span></a></li>
+            </ul>
+        </details>
+        <details class="footer-section" id="footer-tags" open>
+            <summary>Tags</summary>
+            <ul>
+                <li><a href="https://www.s-anand.net/blog/tag/llms/" style="--bar-width: 100.0%"><span class="nav-name">llms</span><span class="nav-count">140</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/india/" style="--bar-width: 100.0%"><span class="nav-name">india</span><span class="nav-count">117</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/data-visualization/" style="--bar-width: 100.0%"><span class="nav-name">data-visualization</span><span class="nav-count">101</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/internet-history/" style="--bar-width: 95.0%"><span class="nav-name">internet-history</span><span class="nav-count">96</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/ai-agents/" style="--bar-width: 90.1%"><span class="nav-name">ai-agents</span><span class="nav-count">91</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/google/" style="--bar-width: 89.1%"><span class="nav-name">google</span><span class="nav-count">90</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/search-engines/" style="--bar-width: 89.1%"><span class="nav-name">search-engines</span><span class="nav-count">90</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/productivity/" style="--bar-width: 79.2%"><span class="nav-name">productivity</span><span class="nav-count">80</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/prompt-engineering/" style="--bar-width: 70.3%"><span class="nav-name">prompt-engineering</span><span class="nav-count">71</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/humor/" style="--bar-width: 66.3%"><span class="nav-name">humor</span><span class="nav-count">67</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/web-history/" style="--bar-width: 57.4%"><span class="nav-name">web-history</span><span class="nav-count">58</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/chatgpt/" style="--bar-width: 55.4%"><span class="nav-name">chatgpt</span><span class="nav-count">56</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/microsoft/" style="--bar-width: 55.4%"><span class="nav-name">microsoft</span><span class="nav-count">56</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/blogging/" style="--bar-width: 50.5%"><span class="nav-name">blogging</span><span class="nav-count">51</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/2002/" style="--bar-width: 48.5%"><span class="nav-name">2002</span><span class="nav-count">49</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/data-analysis/" style="--bar-width: 46.5%"><span class="nav-name">data-analysis</span><span class="nav-count">47</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/open-source/" style="--bar-width: 43.6%"><span class="nav-name">open-source</span><span class="nav-count">44</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/education/" style="--bar-width: 41.6%"><span class="nav-name">education</span><span class="nav-count">42</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/calvin-and-hobbes/" style="--bar-width: 39.6%"><span class="nav-name">calvin-and-hobbes</span><span class="nav-count">40</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/web-development/" style="--bar-width: 39.6%"><span class="nav-name">web-development</span><span class="nav-count">40</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/excel/" style="--bar-width: 38.6%"><span class="nav-name">excel</span><span class="nav-count">39</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/python/" style="--bar-width: 38.6%"><span class="nav-name">python</span><span class="nav-count">39</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/javascript/" style="--bar-width: 37.6%"><span class="nav-name">javascript</span><span class="nav-count">38</span></a></li>
+                <li><a href="https://www.s-anand.net/blog/tag/linkedin/" style="--bar-width: 36.6%"><span class="nav-name">linkedin</span><span class="nav-count">37</span></a></li>
+            </ul>
+        </details>
+        <details class="footer-section" id="footer-pages" open>
+            <summary>Pages</summary>
+            <ul>
+                    <li><a href="https://www.s-anand.net/blog/about-me/"><span class="nav-name">About me</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/ai-advice/"><span class="nav-name">AI Advice</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/ai-experiments/"><span class="nav-name">AI Experiments</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/bets-and-pranks/"><span class="nav-name">Bets and pranks</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/book-notes/"><span class="nav-name">Book notes</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/career-advice/"><span class="nav-name">Career Advice</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/digital-exhaust/"><span class="nav-name">Digital Exhaust</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/guestbook/"><span class="nav-name">Guestbook</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/lists/"><span class="nav-name">Lists</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/mistakes-i-made/"><span class="nav-name">Mistakes I made</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/notes/"><span class="nav-name">Notes</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/prompts/"><span class="nav-name">Prompts</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/questions/"><span class="nav-name">Questions</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/questions-i-am-asked/"><span class="nav-name">Questions I am asked</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/quotes/"><span class="nav-name">Quotes</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/search/"><span class="nav-name">Search</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/short-stories/"><span class="nav-name">Short stories</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/time/"><span class="nav-name">Time Management</span></a></li>
+                    <li><a href="https://www.s-anand.net/blog/where/"><span class="nav-name">Where</span></a></li>
+            </ul>
+        </details>
+    </div>
+</footer>
+<footer class="footer-meta">
+    <a href="https://github.com/sanand0/blog/" rel="noopener" target="_blank">GitHub</a>
+    <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noopener" target="_blank">CC0</a>
+</footer>
+<a href="#top" aria-label="go to top" title="Go to Top (Alt + G)" class="top-link" id="top-link" accesskey="g">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 6" fill="currentColor">
+        <path d="M12 6H0l6-6z" />
+    </svg>
+</a><script
+    src="assets/site.js"
+    data-site-script="true"
+    data-enable-scroll-top="true"
+    data-enable-theme-toggle="true"
+    data-enable-code-copy="false"
+    data-code-copy="copy"
+    data-code-copied="copied!"
+    defer></script>
+<!-- The 1-minute walkthrough (script.md, scenes.js): AI voice and lip sync, played by ../tools/player.js. -->
+<script src="tour/anand/timeline.js"></script>
+<script src="tour/trump/timeline.js"></script>
+<script src="scenes.js"></script>
+<script src="../tools/player.js"></script>
+</body>
+
+</html>

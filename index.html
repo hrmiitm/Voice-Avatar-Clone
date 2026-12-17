@@ -132,6 +132,11 @@
   .title-row { display: flex; align-items: baseline; gap: 10px; min-height: 36px; flex-wrap: wrap; }
   .versions { margin-left: auto; align-self: center; display: flex; align-items: center; gap: 10px; }
   .versions .label { margin: 0; }
+  #scripts { grid-template-columns: repeat(var(--n, 2), 1fr); }
+  #scripts button { font-size: 13px; }
+  .page-link { font-size: 13px; color: var(--accent); text-decoration: none; white-space: nowrap; }
+  .page-link:hover { text-decoration: underline; }
+  .page-link[hidden] { display: none; }
   .versions .segmented { grid-template-columns: auto auto; }
   .versions .segmented button { font-size: 13px; padding: 5px 12px; }
   .versions .segmented button:disabled { opacity: .4; cursor: not-allowed; }
@@ -269,8 +274,9 @@
       <div class="skel skel-title boot-only"></div>
       <h2 id="title" class="ready-only"></h2>
       <span id="subtitle" class="ready-only"></span>
+      <a id="pageLink" class="page-link ready-only" target="_blank" rel="noopener" hidden>Open the interactive page ↗</a>
       <div class="versions ready-only">
-        <span class="label">Lip-sync model</span>
+        <span class="label" id="versionsLabel">Lip-sync model</span>
         <div class="segmented" id="versions"></div>
       </div>
     </div>
@@ -310,7 +316,9 @@
   const PEOPLE = DATA.speakers;                 // { id, name, original }
   const VERSIONS = DATA.models;                 // lip-sync models: { id, name }
   const SCRIPTS = DATA.scripts.map((s) => ({ ...s, hindiAt: s.hindi_at }));   // hindiAt: where Hindi starts, or null
-  const VIDEOS = new Set(DATA.videos);          // "script/model/speaker"
+  const VIDEOS = new Set(DATA.videos);          // "script/model/speaker", or "script/walkthrough/speaker"
+  // A walkthrough script (Demo) offers its pages in place of the lip-sync models; its videos sit in each page's folder.
+  const versionsFor = (s) => s?.walkthroughs || VERSIONS;
   const TUCKED = new Set(["jk", "carlton"]);    // speakers kept in the collapsed "Others" list
   // Sidebar order. Speakers in one inner list share a row; anyone not listed follows in manifest order.
   const ROWS_ORDER = [["ankor", "ankor2"], ["anand"], ["trump"], ["rajkumar"]];
@@ -327,11 +335,15 @@
   const available = {};            // "script/person/version" -> true | false
   let state = { script: SCRIPTS[0]?.id, person: undefined, version: VERSIONS[0]?.id };
 
-  const srcFor = (s, p, v) => `results/${s.id}/${v.id}/${p.id}.mp4`;
+  const srcFor = (s, p, v) => s.walkthroughs ? `${v.folder}/walkthrough-${p.id}.mp4` : `results/${s.id}/${v.id}/${p.id}.mp4`;
+  const last = {};                 // the model and the walkthrough last picked, kept while switching scripts
   const key = (s, p, v) => `${s.id}/${v.id}/${p.id}`;
-  for (const s of SCRIPTS) for (const p of PEOPLE) for (const v of VERSIONS) available[key(s, p, v)] = VIDEOS.has(key(s, p, v));
-  const hasAny = (s, p) => VERSIONS.some((v) => available[key(s, p, v)] !== false);
-  const cur = () => [SCRIPTS.find((x) => x.id === state.script), PEOPLE.find((x) => x.id === state.person), VERSIONS.find((x) => x.id === state.version)];
+  for (const s of SCRIPTS) for (const p of PEOPLE) for (const v of versionsFor(s)) available[key(s, p, v)] = VIDEOS.has(key(s, p, v));
+  const hasAny = (s, p) => versionsFor(s).some((v) => available[key(s, p, v)] !== false);
+  const cur = () => {
+    const s = SCRIPTS.find((x) => x.id === state.script);
+    return [s, PEOPLE.find((x) => x.id === state.person), versionsFor(s).find((x) => x.id === state.version)];
+  };
   // Top loading bar: counts finished steps, plus how much of the current video has buffered.
   const bar = {
     el: null, total: 0, done: 0, partial: 0,
@@ -392,20 +404,24 @@
         b.innerHTML = `<span class="initial">${p.name[0]}</span><span>${p.name}</span>` +
                       (missing && row.length === 1 ? '<span class="note">not yet</span>' : "");
         b.disabled = missing;
+        b.hidden = missing && !!s.walkthroughs;     // a walkthrough lists only the presenters who made one
         b.setAttribute("aria-current", p.id === state.person);
         b.onclick = () => select({ person: p.id });
         li.append(b);
       }
+      li.hidden = [...li.children].every((b) => b.hidden);
+      if (li.children.length > 1 && !li.hidden) li.classList.toggle("pair", [...li.children].every((b) => !b.hidden));
       $(TUCKED.has(row[0].id) ? "morePeople" : "people").append(li);
     }
-    $("more").hidden = !PEOPLE.some((p) => TUCKED.has(p.id));
+    $("more").hidden = ![...$("morePeople").children].some((li) => !li.hidden);
     if (TUCKED.has(state.person)) $("more").open = true;
   }
 
   function renderVersions() {
     const [s, p] = cur();
     $("versions").innerHTML = "";
-    for (const v of VERSIONS) {
+    $("versionsLabel").textContent = s.walkthroughs ? "Walkthrough" : "Lip-sync model";
+    for (const v of versionsFor(s)) {
       const b = document.createElement("button");
       b.textContent = v.name;
       b.disabled = available[key(s, p, v)] === false;
@@ -418,7 +434,9 @@
   function renderPlayer() {
     const [s, p, ver] = cur();
     $("title").textContent = p.name;
-    $("subtitle").textContent = s.name;
+    $("subtitle").textContent = s.walkthroughs ? `${s.name} · ${ver.name}` : s.name;
+    $("pageLink").hidden = !s.walkthroughs;
+    if (s.walkthroughs) $("pageLink").href = `${ver.folder}/${ver.page}`;
 
     const ok = available[key(s, p, ver)] !== false;
     const stage = $("stage");
@@ -464,6 +482,9 @@
 
   function select(change) {
     state = { ...state, ...change };
+    // A script with walkthroughs has its own choices: go back to the last one picked of that kind.
+    const sNow = SCRIPTS.find((x) => x.id === state.script), kind = sNow.walkthroughs ? "walk" : "model";
+    if (!versionsFor(sNow).some((x) => x.id === state.version)) state.version = last[kind] || versionsFor(sNow)[0].id;
     let [s, p, v] = cur();
     // If the chosen speaker has no video for this script, jump to the first one that does.
     if (!hasAny(s, p)) {
@@ -473,9 +494,10 @@
     }
     // Keep the chosen model when it exists for this speaker, otherwise use the first one that does.
     if (available[key(s, p, v)] === false) {
-      const firstV = VERSIONS.find((x) => available[key(s, p, x)] !== false);
+      const firstV = versionsFor(s).find((x) => available[key(s, p, x)] !== false);
       if (firstV) state.version = firstV.id;
     }
+    last[kind] = state.version;
     history.replaceState(null, "", `#${state.script}/${state.person}/${state.version}`);
     renderScripts();
     renderPeople();
@@ -493,9 +515,12 @@
   const prefetched = new Set();
   function prefetchRest() {
     if (document.body.classList.contains("booting") || $("stage").classList.contains("loading")) return;
-    const v = VERSIONS.find((x) => x.id === state.version);
     const urls = PEOPLE.map((p) => p.original);
-    for (const s of SCRIPTS) for (const p of PEOPLE) if (available[key(s, p, v)]) urls.push(srcFor(s, p, v));
+    for (const s of SCRIPTS) {
+      if (s.walkthroughs) continue;       // walkthrough videos are large: they load only when picked
+      const v = versionsFor(s).find((x) => x.id === state.version);
+      if (v) for (const p of PEOPLE) if (available[key(s, p, v)]) urls.push(srcFor(s, p, v));
+    }
     for (const u of urls) {
       if (prefetched.has(u)) continue;
       prefetched.add(u);
@@ -553,7 +578,8 @@
   const [hs, hp, hv] = location.hash.slice(1).split("/");
   if (SCRIPTS.some((s) => s.id === hs)) state.script = hs;
   if (PEOPLE.some((p) => p.id === hp)) state.person = hp;
-  if (VERSIONS.some((v) => v.id === hv)) state.version = hv;
+  if (SCRIPTS.some((s) => versionsFor(s).some((v) => v.id === hv))) state.version = hv;
+  $("scripts").style.setProperty("--n", SCRIPTS.length);
   $("peopleSkel").innerHTML = ROWS.filter((r) => !TUCKED.has(r[0].id)).map((p, i) =>
     `<div class="skel-row"><div class="skel dot"></div><div class="skel line" style="width:${60 + (i * 23) % 50}px"></div></div>`).join("");
 

@@ -20,6 +20,25 @@ window.VOICE_AVATAR_RESULTS = {
    "id": "motivation",
    "name": "Motivation",
    "hindi_at": 14.0
+  },
+  {
+   "id": "demo",
+   "name": "Demo",
+   "hindi_at": null,
+   "walkthroughs": [
+    {
+     "id": "blog",
+     "name": "Blog walkthrough",
+     "folder": "demo/blog-1",
+     "page": "index.html"
+    },
+    {
+     "id": "themes",
+     "name": "Innovation themes",
+     "folder": "demo/innovation-work",
+     "page": "themes.html"
+    }
+   ]
   }
  ],
  "speakers": [
@@ -60,6 +79,8 @@ window.VOICE_AVATAR_RESULTS = {
   }
  ],
  "videos": [
+  "demo/blog/anand",
+  "demo/themes/anand",
   "environment/latentsync/anand",
   "environment/latentsync/ankor",
   "environment/latentsync/ankor2",

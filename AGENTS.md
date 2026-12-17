@@ -25,6 +25,7 @@ scripts-text/<script>.md + clip/<speaker>/  ──  python3 src/run.py  ──�
 | `results/` | Outputs only. Written by `src/run.py`. Don't hand-edit `manifest.js`: run `python3 src/run.py --manifest` |
 | `src/run.py` | The one entry point. `--help` lists every option |
 | `src/speakers.json` | Speakers: face, voice part (`voice_start`..`voice_end`), exact transcript, seeds per script, circle crop |
+| `demo/` | Narrated page walkthroughs (Demo script on the page): `demo/tools/` and the skill `demo/SKILL.md` |
 | `src/voicestudio/`, `src/musetalk/`, `src/latentsync/` | Our additions to each official tool, with setup steps and per-GPU settings in each README |
 
 The official tools are installed **outside** the repo (defaults: VoiceStudio's runtime, `~/services/musetalk`, `~/LatentSync`). `run.py` finds them through `OMNIVOICE_PYTHON`, `MUSETALK_DIR`, `LATENTSYNC_DIR` and `LATENTSYNC_PYTHON` (see `src/README.md`).

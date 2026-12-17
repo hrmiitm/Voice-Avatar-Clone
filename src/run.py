@@ -85,7 +85,7 @@ def rel(path):
 def resolve_script(arg, args):
     config = load(SCRIPTS_FILE)
     for entry in config['scripts']:
-        if arg in (entry['id'], entry['file'], f"scripts-text/{entry['file']}"):
+        if arg in (entry['id'], entry.get('file'), f"scripts-text/{entry.get('file')}"):
             entry = dict(entry)
             if args.layout:
                 entry['layout'] = args.layout
@@ -295,10 +295,17 @@ def finish(script, speaker, model, raw, audio, work):
 def write_manifest():
     scripts = load(SCRIPTS_FILE)['scripts']
     speakers = load(SPEAKERS_FILE)['speakers']
-    videos = sorted(f'{p.parent.parent.name}/{p.parent.name}/{p.stem}' for p in RESULTS.glob('*/*/*.mp4'))
+    videos = [f'{p.parent.parent.name}/{p.parent.name}/{p.stem}' for p in RESULTS.glob('*/*/*.mp4')]
+    # walkthrough scripts (made with demo/tools): <folder>/walkthrough-<speaker>.mp4 -> "<script>/<walkthrough>/<speaker>"
+    for s in scripts:
+        for w in s.get('walkthroughs', []):
+            videos += [f"{s['id']}/{w['id']}/{p.stem.removeprefix('walkthrough-')}"
+                       for p in (ROOT / w['folder']).glob('walkthrough-*.mp4')]
+    videos.sort()
     data = {
         'models': [{'id': k, 'name': v} for k, v in MODELS.items()],
-        'scripts': [{'id': s['id'], 'name': s['name'], 'hindi_at': s.get('hindi_at')} for s in scripts],
+        'scripts': [{'id': s['id'], 'name': s['name'], 'hindi_at': s.get('hindi_at'),
+                     **({'walkthroughs': s['walkthroughs']} if s.get('walkthroughs') else {})} for s in scripts],
         'speakers': [{'id': s['id'], 'name': s['name'], 'original': s['voice']} for s in speakers],
         'videos': videos,
     }
@@ -340,6 +347,8 @@ def main():
         parser.error('give --script and --speaker (or --face for a new speaker)')
 
     script = resolve_script(args.script, args)
+    if script.get('walkthroughs'):
+        sys.exit(f'"{script["id"]}" is a page walkthrough: make it with demo/tools (see demo/README.md).')
     config = load(SPEAKERS_FILE)
     ids = [s['id'] for s in config['speakers']] if 'all' in args.speaker else list(args.speaker)
     if args.face:

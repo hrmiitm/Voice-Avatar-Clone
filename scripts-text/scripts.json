@@ -1,5 +1,5 @@
 {
-  "_about": "Scripts the page shows, in order. 'file' is under scripts-text/. 'layout' is plain (the face video as is) or circle (the face in a circle over 'background'). 'hindi_at' is where the page marks the switch to Hindi, or null. src/run.py adds new scripts here by itself.",
+  "_about": "Scripts the page shows, in order. 'file' is under scripts-text/. 'layout' is plain (the face video as is) or circle (the face in a circle over 'background'). 'hindi_at' is where the page marks the switch to Hindi, or null. src/run.py adds new scripts here by itself. A script with 'walkthroughs' lists narrated page walkthroughs made with demo/tools: each has an id, a name, its folder and page; the videos are <folder>/walkthrough-<speaker>.mp4.",
   "scripts": [
     {
       "id": "environment",
@@ -15,6 +15,26 @@
       "layout": "circle",
       "background": "scripts-text/motivation-background.png",
       "hindi_at": 14.0
+    },
+    {
+      "id": "demo",
+      "name": "Demo",
+      "layout": "walkthrough",
+      "hindi_at": null,
+      "walkthroughs": [
+        {
+          "id": "blog",
+          "name": "Blog walkthrough",
+          "folder": "demo/blog-1",
+          "page": "index.html"
+        },
+        {
+          "id": "themes",
+          "name": "Innovation themes",
+          "folder": "demo/innovation-work",
+          "page": "themes.html"
+        }
+      ]
     }
   ]
 }
