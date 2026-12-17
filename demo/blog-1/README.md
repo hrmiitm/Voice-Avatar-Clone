@@ -1,7 +1,7 @@
 # Blog walkthrough: "52 Ways I Specify and Verify Agents"
 
 A local copy of [the post](https://www.s-anand.net/blog/52-ways-i-specify-and-verify-agents/) (CC0) with a
-narrated walkthrough of about 50 seconds, presented by Anand or Trump: a voice cloned with OmniVoice and a face
+narrated walkthrough of 35–46 seconds, presented by Anand or Trump: a voice cloned with OmniVoice and a face
 lip-synced with MuseTalk. Both are AI-generated, and the page and the videos say so.
 
 - **In the browser:** serve the repo (`python3 -m http.server` at the root) and open `demo/blog-1/`. Pick a
@@ -22,8 +22,9 @@ The player, styles and build steps are shared: see `demo/tools/`.
 
 ```bash
 PY=~/.config/VoiceStudio/runtime/project/.venv/bin/python        # VoiceStudio's runtime: OmniVoice + faster-whisper
-for s in anand trump; do
-  $PY demo/tools/narrate.py demo/blog-1 --speaker $s --speed 1.25  # voice, each line checked with Whisper
+for s in anand:1.25 trump:0.95; do                                 # Trump's cloned voice is naturally much faster
+  sp=${s#*:}; s=${s%:*}
+  $PY demo/tools/narrate.py demo/blog-1 --speaker $s --speed $sp    # voice, each line checked with Whisper
   python3 demo/tools/lipsync.py demo/blog-1 --speaker $s           # face, MuseTalk
   node demo/tools/record.mjs demo/blog-1 --page index.html --speaker $s   # video (needs PLAYWRIGHT=<playwright package>)
 done

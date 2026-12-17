@@ -80,6 +80,7 @@ window.VOICE_AVATAR_RESULTS = {
  ],
  "videos": [
   "demo/blog/anand",
+  "demo/blog/trump",
   "demo/themes/anand",
   "environment/latentsync/anand",
   "environment/latentsync/ankor",

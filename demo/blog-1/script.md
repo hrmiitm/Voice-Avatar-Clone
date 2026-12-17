@@ -2,8 +2,8 @@
 
 > Page: https://www.s-anand.net/blog/52-ways-i-specify-and-verify-agents/ (local copy in `index.html`, CC0).
 > Presenters: Anand and Trump, each with a cloned voice (OmniVoice) and a lip-synced face (MuseTalk), labelled AI-generated.
-> The presenter is never named. `demo/tools/narrate.py` reads the **Say** lines (at `--speed 1.25`); `scenes.js` does what the **Show** lines describe.
-> Numbers are written as words so the voice reads them cleanly. About 115 words: about 50 seconds.
+> The presenter is never named. `demo/tools/narrate.py` reads the **Say** lines (Anand at `--speed 1.25`, Trump at `--speed 0.95`: his cloned voice is much faster); `scenes.js` does what the **Show** lines describe.
+> Numbers are written as words so the voice reads them cleanly. About 115 words: 46 s with Anand, 35 s with Trump.
 
 ## 1. What this is
 
