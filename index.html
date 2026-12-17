@@ -103,6 +103,8 @@
     background: var(--chip); font-size: 13px; font-weight: 600;
   }
   .people .note { margin-left: auto; font-size: 11px; color: var(--muted); }
+  .people li.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+  .people li.pair button { gap: 8px; }
   .more { margin-top: 6px; }
   .more summary {
     list-style: none; cursor: pointer; user-select: none;
@@ -310,11 +312,20 @@
   const SCRIPTS = DATA.scripts.map((s) => ({ ...s, hindiAt: s.hindi_at }));   // hindiAt: where Hindi starts, or null
   const VIDEOS = new Set(DATA.videos);          // "script/model/speaker"
   const TUCKED = new Set(["jk", "carlton"]);    // speakers kept in the collapsed "Others" list
+  // Sidebar order. Speakers in one inner list share a row; anyone not listed follows in manifest order.
+  const ROWS_ORDER = [["ankor", "ankor2"], ["anand"], ["trump"], ["rajkumar"]];
+  const byId = (id) => PEOPLE.find((p) => p.id === id);
+  const listed = new Set(ROWS_ORDER.flat());
+  const ROWS = [
+    ...ROWS_ORDER.map((r) => r.map(byId).filter(Boolean)).filter((r) => r.length),
+    ...PEOPLE.filter((p) => !listed.has(p.id)).map((p) => [p]),
+  ];
+  const ORDERED = [...ROWS.filter((r) => !TUCKED.has(r[0].id)), ...ROWS.filter((r) => TUCKED.has(r[0].id))].flat();
 
   const $ = (id) => document.getElementById(id);
   const video = $("video"), orig = $("orig");
   const available = {};            // "script/person/version" -> true | false
-  let state = { script: SCRIPTS[0]?.id, person: PEOPLE[0]?.id, version: VERSIONS[0]?.id };
+  let state = { script: SCRIPTS[0]?.id, person: undefined, version: VERSIONS[0]?.id };
 
   const srcFor = (s, p, v) => `results/${s.id}/${v.id}/${p.id}.mp4`;
   const key = (s, p, v) => `${s.id}/${v.id}/${p.id}`;
@@ -372,17 +383,20 @@
     const s = SCRIPTS.find((x) => x.id === state.script);
     $("people").innerHTML = "";
     $("morePeople").innerHTML = "";
-    for (const p of PEOPLE) {
+    for (const row of ROWS) {
       const li = document.createElement("li");
-      const b = document.createElement("button");
-      const missing = !hasAny(s, p);
-      b.innerHTML = `<span class="initial">${p.name[0]}</span><span>${p.name}</span>` +
-                    (missing ? '<span class="note">not yet</span>' : "");
-      b.disabled = missing;
-      b.setAttribute("aria-current", p.id === state.person);
-      b.onclick = () => select({ person: p.id });
-      li.append(b);
-      $(TUCKED.has(p.id) ? "morePeople" : "people").append(li);
+      if (row.length > 1) li.className = "pair";
+      for (const p of row) {
+        const b = document.createElement("button");
+        const missing = !hasAny(s, p);
+        b.innerHTML = `<span class="initial">${p.name[0]}</span><span>${p.name}</span>` +
+                      (missing && row.length === 1 ? '<span class="note">not yet</span>' : "");
+        b.disabled = missing;
+        b.setAttribute("aria-current", p.id === state.person);
+        b.onclick = () => select({ person: p.id });
+        li.append(b);
+      }
+      $(TUCKED.has(row[0].id) ? "morePeople" : "people").append(li);
     }
     $("more").hidden = !PEOPLE.some((p) => TUCKED.has(p.id));
     if (TUCKED.has(state.person)) $("more").open = true;
@@ -453,7 +467,7 @@
     let [s, p, v] = cur();
     // If the chosen speaker has no video for this script, jump to the first one that does.
     if (!hasAny(s, p)) {
-      const first = PEOPLE.find((x) => hasAny(s, x));
+      const first = ORDERED.find((x) => hasAny(s, x));
       if (first) state.person = first.id;
       [s, p, v] = cur();
     }
@@ -528,18 +542,19 @@
   document.addEventListener("keydown", (e) => {
     if (!["ArrowUp", "ArrowDown"].includes(e.key) || e.target.closest("video, audio")) return;
     const [s] = cur();
-    const list = PEOPLE.filter((p) => hasAny(s, p));
+    const list = ORDERED.filter((p) => hasAny(s, p));
     const i = list.findIndex((p) => p.id === state.person);
     const next = list[(i + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length];
     if (next) { e.preventDefault(); select({ person: next.id }); }
   });
 
+  state.person = ORDERED[0]?.id;
   // Start: read #script/person/model from the URL.
   const [hs, hp, hv] = location.hash.slice(1).split("/");
   if (SCRIPTS.some((s) => s.id === hs)) state.script = hs;
   if (PEOPLE.some((p) => p.id === hp)) state.person = hp;
   if (VERSIONS.some((v) => v.id === hv)) state.version = hv;
-  $("peopleSkel").innerHTML = PEOPLE.filter((p) => !TUCKED.has(p.id)).map((p, i) =>
+  $("peopleSkel").innerHTML = ROWS.filter((r) => !TUCKED.has(r[0].id)).map((p, i) =>
     `<div class="skel-row"><div class="skel dot"></div><div class="skel line" style="width:${60 + (i * 23) % 50}px"></div></div>`).join("");
 
   if (!PEOPLE.length || !SCRIPTS.length || !VERSIONS.length) {
