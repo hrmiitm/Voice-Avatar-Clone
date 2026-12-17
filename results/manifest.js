@@ -82,6 +82,7 @@ window.VOICE_AVATAR_RESULTS = {
   "demo/blog/anand",
   "demo/blog/trump",
   "demo/themes/anand",
+  "demo/themes/trump",
   "environment/latentsync/anand",
   "environment/latentsync/ankor",
   "environment/latentsync/ankor2",
